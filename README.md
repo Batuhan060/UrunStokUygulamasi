@@ -1,14 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35361109/README.md)
- Ürün ve Stok Takibi
+# Ürün ve Stok Takibi
 
-Bu uygulamada ürün ekleyebilir, stok miktarını artırıp azaltabilir ve ürün silebilirsin. Ürünler tarayıcıda saklanır sayfayı yenileyince kaybolmaz.
-
- Nasıl açılır?
-
-1. dosya.html, gorunum.css ve uygulama.js dosyalarını aynı klasörde tutun.
-2. dosya.html dosyasına çift tıklayın.
-3. Ürün adı ile sıfır veya daha büyük sayı stok miktarını yazıp Ürün ekle düğmesine basın.
-4. (+) stoğu artırır, (-) azaltır, Sil ürünü kaldırır.
-
- İnternetsiz çalışır.
-
+Bu uygulamada stok takibinin gerçekleştirilebilmesi için MVP amaçlı olarak LocalStorage kullanılacak şekilde Faz-1 yayını yapılmıştır. Şu anda Faz-1 özellikleri genişletilerek Faz-2 kapsamında Stok Takip ve Yönetim Sistemi projesine dönüştürülmekte ve veritabanı kullanan, backend API üzerinden çalışan ve daha gelişmiş stok yönetim özelliklerine sahip bir web uygulamasına yükseltilmektedir. Projeye ait gereksinimleri SRS dokümanı içerisinden takip edebilirsiniz.
