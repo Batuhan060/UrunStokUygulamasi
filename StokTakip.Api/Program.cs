@@ -39,9 +39,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
     app.MapOpenApi();
 }
-{
-    app.MapOpenApi();
-}
+
 
 app.UseHttpsRedirection();
 
