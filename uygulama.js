@@ -20,6 +20,14 @@ iptalDugmesi.style.display = "none";
 
 let duzenlenenUrun = null;
 
+// 7-8. gün: kategori ekleme, arama ve filtre alanları
+const kategoriFormu = document.getElementById("kategori-formu");
+const yeniKategoriKutusu = document.getElementById("yeni-kategori");
+const aramaKutusu = document.getElementById("arama");
+const kategoriFiltresi = document.getElementById("kategori-filtresi");
+
+let aramaZamanlayicisi = null;
+
 async function istekGonder(yol, ayarlar) {
   const yanit = await fetch(API_ADRESI + yol, ayarlar);
 
@@ -54,28 +62,64 @@ function jsonIstegi(yontem, veri) {
 }
 
 
+// Kategorileri hem ürün formundaki listeye hem de filtre listesine doldurur.
+// Seçili değerler korunur, böylece yeniden yüklemede seçim kaybolmaz.
 async function kategorileriYukle() {
   const kategoriler = await istekGonder("/categories");
+  const formSecimi = kategoriKutusu.value;
+  const filtreSecimi = kategoriFiltresi.value;
+
   kategoriKutusu.innerHTML = "";
+  kategoriFiltresi.innerHTML = "";
+
+  const tumSecenek = document.createElement("option");
+  tumSecenek.value = "";
+  tumSecenek.textContent = "Tüm kategoriler";
+  kategoriFiltresi.appendChild(tumSecenek);
 
   kategoriler.forEach(function (kategori) {
     const secenek = document.createElement("option");
     secenek.value = kategori.id;
     secenek.textContent = kategori.name;
     kategoriKutusu.appendChild(secenek);
+    kategoriFiltresi.appendChild(secenek.cloneNode(true));
   });
+
+  if (formSecimi) kategoriKutusu.value = formSecimi;
+  kategoriFiltresi.value = filtreSecimi;
 }
 
 
+// Arama ve filtre değerlerini adrese ekleyerek ürünleri API'den ister.
+// Örnek: /products?search=kahve&categoryId=1
 async function urunleriYukle() {
-  urunler = await istekGonder("/products");
+  const parametreler = new URLSearchParams();
+  const aranan = aramaKutusu.value.trim();
+
+  if (aranan !== "") {
+    parametreler.set("search", aranan);
+  }
+  if (kategoriFiltresi.value !== "") {
+    parametreler.set("categoryId", kategoriFiltresi.value);
+  }
+
+  const sorgu = parametreler.toString();
+  urunler = await istekGonder("/products" + (sorgu ? "?" + sorgu : ""));
   listeyiGoster();
+}
+
+
+function filtreVarMi() {
+  return aramaKutusu.value.trim() !== "" || kategoriFiltresi.value !== "";
 }
 
 
 function listeyiGoster() {
   urunListesi.innerHTML = "";
   bosMesaj.hidden = urunler.length > 0;
+  bosMesaj.textContent = filtreVarMi()
+    ? "Aramaya uygun ürün bulunamadı."
+    : "Henüz ürün eklenmedi.";
 
   urunler.forEach(function (urun) {
     const satir = document.createElement("tr");
@@ -244,6 +288,44 @@ async function urunSil(urun) {
     alert(hata.message);
   }
 }
+
+
+// FR-014: Yeni kategori ekleme
+kategoriFormu.addEventListener("submit", async function (olay) {
+  olay.preventDefault();
+
+  const ad = yeniKategoriKutusu.value.trim();
+  if (ad === "") {
+    alert("Lütfen kategori adı yazın.");
+    return;
+  }
+
+  try {
+    const yeniKategori = await istekGonder("/categories", jsonIstegi("POST", { name: ad }));
+    kategoriFormu.reset();
+    await kategorileriYukle();
+    // Yeni kategori ürün formunda hazır seçili gelir
+    kategoriKutusu.value = yeniKategori.id;
+  } catch (hata) {
+    alert(hata.message);
+  }
+});
+
+
+// FR-017: Yazarken arama. Her harfte değil, yazmayı bıraktıktan
+// 300 ms sonra tek istek gönderilir.
+aramaKutusu.addEventListener("input", function () {
+  clearTimeout(aramaZamanlayicisi);
+  aramaZamanlayicisi = setTimeout(function () {
+    urunleriYukle().catch(function (hata) { alert(hata.message); });
+  }, 300);
+});
+
+
+// FR-018: Kategori seçilince liste hemen yenilenir
+kategoriFiltresi.addEventListener("change", function () {
+  urunleriYukle().catch(function (hata) { alert(hata.message); });
+});
 
 
 async function baslat() {

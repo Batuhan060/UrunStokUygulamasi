@@ -34,7 +34,25 @@
       <button type="button" id="iptal-dugmesi">İptal</button>
     </form>
 
+    <!-- FR-014: Arayüzden yeni kategori ekleme -->
+    <h2>Kategoriler</h2>
+    <form id="kategori-formu" class="satir-formu">
+      <label for="yeni-kategori" class="gizli-etiket">Yeni kategori adı</label>
+      <input id="yeni-kategori" type="text" maxlength="100" placeholder="Yeni kategori adı, örnek: İçecek" required>
+      <button type="submit">Kategori ekle</button>
+    </form>
+
     <h2>Ürünler</h2>
+
+    <!-- FR-017 ve FR-018: Arama ve kategori filtresi -->
+    <div class="arac-cubugu">
+      <label for="arama" class="gizli-etiket">Ürün ara</label>
+      <input id="arama" type="search" placeholder="Ad veya koda göre ara">
+
+      <label for="kategori-filtresi" class="gizli-etiket">Kategoriye göre filtrele</label>
+      <select id="kategori-filtresi"></select>
+    </div>
+
     <table>
       <thead>
         <tr><th>Kod</th><th>Ürün adı</th><th>Kategori</th><th>Stok</th><th>Birim fiyat</th><th>İşlem</th></tr>

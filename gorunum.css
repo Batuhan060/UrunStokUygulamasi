@@ -27,12 +27,12 @@ form {
   margin: 24px 0;
 }
 
-input, button {
+input, select, button {
   padding: 10px;
   font: inherit;
 }
 
-input {
+input, select {
   border: 1px solid #555;
   border-radius: 4px;
   background: #222;
@@ -90,4 +90,26 @@ th {
 
 #bos-mesaj {
   color: #bbb;
+}
+
+
+/* 7-8. gün: kategori formu, arama ve filtre */
+.satir-formu,
+.arac-cubugu {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+.satir-formu input,
+.arac-cubugu input {
+  flex: 1;
+}
+
+.gizli-etiket {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
