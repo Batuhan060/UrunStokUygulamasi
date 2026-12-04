@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ürün ve Stok Takibi</title>
+  <link rel="stylesheet" href="gorunum.css">
+</head>
+<body>
+  <main class="kapsayici">
+    <h1>Ürün ve Stok Takibi</h1>
+    <p>Ürün ekleyin ve stok miktarını kolayca güncelleyin.</p>
+
+    <form id="urun-formu">
+        <label for="urun-kodu">Ürün kodu</label>
+      <input id="urun-kodu" type="text" maxlength="50" placeholder="Örnek: URN-003" required>
+
+      <label for="urun-adi">Ürün adı</label>
+      <input id="urun-adi" type="text" maxlength="150" placeholder="Örnek: Kahve" required>
+
+      <label for="kategori">Kategori</label>
+      <select id="kategori" required></select>
+
+      <label for="stok">Stok miktarı</label>
+      <input id="stok" type="number" min="0" step="1" placeholder="0" required>
+
+      <label for="birim-fiyat">Birim fiyat (₺)</label>
+      <input id="birim-fiyat" type="number" min="0" step="0.01" placeholder="0.00" required>
+
+      <label for="kritik-seviye">Kritik stok seviyesi</label>
+      <input id="kritik-seviye" type="number" min="0" step="1" placeholder="0" required>
+
+       <button type="submit" id="kaydet-dugmesi">Ürün ekle</button>
+      <button type="button" id="iptal-dugmesi">İptal</button>
+    </form>
+
+    <h2>Ürünler</h2>
+    <table>
+      <thead>
+        <tr><th>Kod</th><th>Ürün adı</th><th>Kategori</th><th>Stok</th><th>Birim fiyat</th><th>İşlem</th></tr>
+      </thead>
+      <tbody id="urun-listesi"></tbody>
+    </table>
+    <p id="bos-mesaj">Henüz ürün eklenmedi.</p>
+  </main>
+  <script src="uygulama.js"></script>
+</body>
+</html>
