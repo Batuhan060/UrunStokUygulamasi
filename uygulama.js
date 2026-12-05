@@ -257,23 +257,18 @@ form.addEventListener("submit", async function (olay) {
 
 
 async function stokDegistir(urun, miktar) {
-  const yeniStok = urun.quantity + miktar;
-  if (yeniStok < 0) return;
-
   try {
-    await istekGonder("/products/" + urun.id, jsonIstegi("PUT", {
-      productCode: urun.productCode,
-      name: urun.name,
-      categoryId: urun.categoryId,
-      quantity: yeniStok,
-      unitPrice: urun.unitPrice,
-      criticalStockLevel: urun.criticalStockLevel
+    await istekGonder("/products/" + urun.id + "/movements", jsonIstegi("POST", {
+      type: miktar > 0 ? "Inbound" : "Outbound",
+      quantity: Math.abs(miktar)
     }));
     await urunleriYukle();
   } catch (hata) {
     alert(hata.message);
   }
 }
+  
+
 
 
 

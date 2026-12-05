@@ -118,6 +118,15 @@ public sealed class ProductsController : ControllerBase
             CriticalStockLevel = request.CriticalStockLevel,
             IsActive = true
         };
+         if (product.Quantity > 0)
+        {
+            product.StockMovements.Add(new StockMovement
+            {
+                Type = StockMovementType.Inbound,
+                Quantity = product.Quantity,
+                Note = "Açılış stoku"
+            });
+        }
 
         _db.Products.Add(product);
         await _db.SaveChangesAsync(cancellationToken);
@@ -177,7 +186,7 @@ public sealed class ProductsController : ControllerBase
         product.ProductCode = productCode;
         product.Name = request.Name.Trim();
         product.CategoryId = category.Id;
-        product.Quantity = request.Quantity;
+        
         product.UnitPrice = request.UnitPrice;
         product.CriticalStockLevel = request.CriticalStockLevel;
 
