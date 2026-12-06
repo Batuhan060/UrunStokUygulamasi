@@ -11,6 +11,26 @@
     <h1>Ürün ve Stok Takibi</h1>
     <p>Ürün ekleyin ve stok miktarını kolayca güncelleyin.</p>
 
+    <!-- FR-024 ve FR-025: Özet kartları (yalnızca aktif ürünler) -->
+    <section class="ozet" aria-label="Stok özeti">
+      <div class="ozet-karti">
+        <span class="ozet-etiket">Ürün çeşidi</span>
+        <strong id="ozet-urun">–</strong>
+      </div>
+      <div class="ozet-karti">
+        <span class="ozet-etiket">Toplam stok adedi</span>
+        <strong id="ozet-adet">–</strong>
+      </div>
+      <div class="ozet-karti" id="ozet-kritik-karti">
+        <span class="ozet-etiket">Kritik stoktaki ürün</span>
+        <strong id="ozet-kritik">–</strong>
+      </div>
+      <div class="ozet-karti">
+        <span class="ozet-etiket">Toplam stok değeri</span>
+        <strong id="ozet-deger">–</strong>
+      </div>
+    </section>
+
     <form id="urun-formu">
         <label for="urun-kodu">Ürün kodu</label>
       <input id="urun-kodu" type="text" maxlength="50" placeholder="Örnek: URN-003" required>
@@ -60,6 +80,38 @@
       <tbody id="urun-listesi"></tbody>
     </table>
     <p id="bos-mesaj">Henüz ürün eklenmedi.</p>
+
+    <!-- FR-021 ve FR-022: Seçilen ürünün stok hareketleri -->
+    <section id="gecmis-bolumu" hidden>
+      <div class="gecmis-baslik">
+        <h2 id="gecmis-basligi">Stok hareketleri</h2>
+        <button type="button" id="gecmis-kapat" class="islem-dugmesi">Kapat</button>
+      </div>
+
+      <form id="hareket-formu" class="satir-formu">
+        <label for="hareket-turu" class="gizli-etiket">Hareket türü</label>
+        <select id="hareket-turu">
+          <option value="Inbound">Giriş</option>
+          <option value="Outbound">Çıkış</option>
+        </select>
+
+        <label for="hareket-miktari" class="gizli-etiket">Miktar</label>
+        <input id="hareket-miktari" type="number" min="1" step="1" placeholder="Miktar" required>
+
+        <label for="hareket-notu" class="gizli-etiket">Not</label>
+        <input id="hareket-notu" type="text" maxlength="500" placeholder="Not (isteğe bağlı)">
+
+        <button type="submit">Kaydet</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr><th>Tarih</th><th>Tür</th><th>Miktar</th><th>Not</th></tr>
+        </thead>
+        <tbody id="gecmis-listesi"></tbody>
+      </table>
+      <p id="gecmis-bos-mesaj">Bu ürün için henüz hareket yok.</p>
+    </section>
   </main>
   <script src="uygulama.js"></script>
 </body>

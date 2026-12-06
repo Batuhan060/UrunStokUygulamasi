@@ -28,6 +28,33 @@ const kategoriFiltresi = document.getElementById("kategori-filtresi");
 
 let aramaZamanlayicisi = null;
 
+// 9-10. gün: özet kartları
+const ozetUrun = document.getElementById("ozet-urun");
+const ozetAdet = document.getElementById("ozet-adet");
+const ozetKritik = document.getElementById("ozet-kritik");
+const ozetKritikKarti = document.getElementById("ozet-kritik-karti");
+const ozetDeger = document.getElementById("ozet-deger");
+
+// 9-10. gün: hareket geçmişi bölümü
+const gecmisBolumu = document.getElementById("gecmis-bolumu");
+const gecmisBasligi = document.getElementById("gecmis-basligi");
+const gecmisListesi = document.getElementById("gecmis-listesi");
+const gecmisBosMesaj = document.getElementById("gecmis-bos-mesaj");
+const gecmisKapatDugmesi = document.getElementById("gecmis-kapat");
+const hareketFormu = document.getElementById("hareket-formu");
+const hareketTuruKutusu = document.getElementById("hareket-turu");
+const hareketMiktariKutusu = document.getElementById("hareket-miktari");
+const hareketNotuKutusu = document.getElementById("hareket-notu");
+
+const tarihBicimi = new Intl.DateTimeFormat("tr-TR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "Europe/Istanbul"
+});
+
+// Geçmişi açık olan ürün; null ise bölüm kapalıdır
+let gecmisUrun = null;
+
 async function istekGonder(yol, ayarlar) {
   const yanit = await fetch(API_ADRESI + yol, ayarlar);
 
@@ -106,6 +133,28 @@ async function urunleriYukle() {
   const sorgu = parametreler.toString();
   urunler = await istekGonder("/products" + (sorgu ? "?" + sorgu : ""));
   listeyiGoster();
+  // Ürünlerde her değişiklikten sonra özet de güncellenir
+  await ozetiYukle();
+}
+
+
+// FR-024 ve FR-025: Özet kartlarını API'den doldurur
+async function ozetiYukle() {
+  const ozet = await istekGonder("/dashboard/summary");
+
+  ozetUrun.textContent = ozet.productCount;
+  ozetAdet.textContent = ozet.totalQuantity;
+  ozetKritik.textContent = ozet.criticalProductCount;
+  ozetDeger.textContent = paraBicimi.format(ozet.totalStockValue);
+
+  // Kritik ürün varsa kart kırmızı çerçeveyle vurgulanır
+  ozetKritikKarti.classList.toggle("uyari", ozet.criticalProductCount > 0);
+}
+
+
+// FR-020: Stok, kritik seviyeye eşit veya altındaysa ürün kritiktir
+function kritikMi(urun) {
+  return urun.quantity <= urun.criticalStockLevel;
 }
 
 
@@ -134,6 +183,16 @@ function listeyiGoster() {
     adHucre.textContent = urun.name;
     kategoriHucre.textContent = urun.categoryName;
     stokHucre.textContent = urun.quantity;
+
+    // FR-020: Kritik stok uyarısı (satır vurgusu ve "Kritik" etiketi)
+    if (kritikMi(urun)) {
+      satir.classList.add("kritik");
+      const rozet = document.createElement("span");
+      rozet.className = "kritik-rozet";
+      rozet.textContent = "Kritik";
+      rozet.title = "Kritik seviye: " + urun.criticalStockLevel;
+      stokHucre.appendChild(rozet);
+    }
     fiyatHucre.textContent = paraBicimi.format(urun.unitPrice);
 
     const artirDugmesi = document.createElement("button");
@@ -152,12 +211,17 @@ function listeyiGoster() {
     duzenleDugmesi.className = "islem-dugmesi";
     duzenleDugmesi.onclick = function () { duzenlemeyiBaslat(urun); };
 
+    const gecmisDugmesi = document.createElement("button");
+    gecmisDugmesi.textContent = "Geçmiş";
+    gecmisDugmesi.className = "islem-dugmesi";
+    gecmisDugmesi.onclick = function () { gecmisiAc(urun); };
+
     const silDugmesi = document.createElement("button");
     silDugmesi.textContent = "Sil";
     silDugmesi.className = "islem-dugmesi sil-dugmesi";
     silDugmesi.onclick = function () { urunSil(urun); };
 
-    islemHucre.append(artirDugmesi, azaltDugmesi, duzenleDugmesi, silDugmesi);
+    islemHucre.append(artirDugmesi, azaltDugmesi, duzenleDugmesi, gecmisDugmesi, silDugmesi);
     satir.append(kodHucre, adHucre, kategoriHucre, stokHucre, fiyatHucre, islemHucre);
     urunListesi.appendChild(satir);
   });
@@ -263,6 +327,10 @@ async function stokDegistir(urun, miktar) {
       quantity: Math.abs(miktar)
     }));
     await urunleriYukle();
+    // Bu ürünün geçmişi açıksa yeni hareket hemen görünsün
+    if (gecmisUrun && gecmisUrun.id === urun.id) {
+      await gecmisiYukle();
+    }
   } catch (hata) {
     alert(hata.message);
   }
@@ -277,6 +345,9 @@ async function urunSil(urun) {
     await istekGonder("/products/" + urun.id, { method: "DELETE" });
     if (duzenlenenUrun && duzenlenenUrun.id === urun.id) {
       duzenlemeyiBitir();
+    }
+    if (gecmisUrun && gecmisUrun.id === urun.id) {
+      gecmisiKapat();
     }
     await urunleriYukle();
   } catch (hata) {
@@ -320,6 +391,95 @@ aramaKutusu.addEventListener("input", function () {
 // FR-018: Kategori seçilince liste hemen yenilenir
 kategoriFiltresi.addEventListener("change", function () {
   urunleriYukle().catch(function (hata) { alert(hata.message); });
+});
+
+
+// FR-022: Seçilen ürünün hareket geçmişini açar
+async function gecmisiAc(urun) {
+  gecmisUrun = urun;
+  gecmisBasligi.textContent = "Stok hareketleri: " + urun.name + " (" + urun.productCode + ")";
+  hareketFormu.reset();
+  gecmisBolumu.hidden = false;
+
+  try {
+    await gecmisiYukle();
+    gecmisBolumu.scrollIntoView({ behavior: "smooth" });
+  } catch (hata) {
+    alert(hata.message);
+  }
+}
+
+
+function gecmisiKapat() {
+  gecmisUrun = null;
+  gecmisBolumu.hidden = true;
+  gecmisListesi.innerHTML = "";
+}
+
+
+// API tarihleri UTC olarak saklıyor ama MySQL'den gelirken saat dilimi
+// bilgisi düşüyor ("2026-12-06T07:15:00"). Sonuna "Z" eklenmezse tarayıcı
+// bunu yerel saat sanar ve 3 saat yanlış gösterir.
+function utcTarihiOku(metin) {
+  const saatDilimiVar = /(Z|[+-]\d{2}:\d{2})$/.test(metin);
+  return new Date(saatDilimiVar ? metin : metin + "Z");
+}
+
+
+async function gecmisiYukle() {
+  const hareketler = await istekGonder("/products/" + gecmisUrun.id + "/movements");
+
+  gecmisListesi.innerHTML = "";
+  gecmisBosMesaj.hidden = hareketler.length > 0;
+
+  hareketler.forEach(function (hareket) {
+    const satir = document.createElement("tr");
+    const tarihHucre = document.createElement("td");
+    const turHucre = document.createElement("td");
+    const miktarHucre = document.createElement("td");
+    const notHucre = document.createElement("td");
+
+    const giris = hareket.type === "Inbound";
+
+    tarihHucre.textContent = tarihBicimi.format(utcTarihiOku(hareket.movementDateUtc));
+    turHucre.textContent = giris ? "Giriş" : "Çıkış";
+    turHucre.className = giris ? "giris" : "cikis";
+    miktarHucre.textContent = (giris ? "+" : "−") + hareket.quantity;
+    miktarHucre.className = giris ? "giris" : "cikis";
+    notHucre.textContent = hareket.note || "";
+
+    satir.append(tarihHucre, turHucre, miktarHucre, notHucre);
+    gecmisListesi.appendChild(satir);
+  });
+}
+
+
+gecmisKapatDugmesi.addEventListener("click", gecmisiKapat);
+
+
+// FR-021: Geçmiş bölümünden istenen miktarda giriş/çıkış ve not
+hareketFormu.addEventListener("submit", async function (olay) {
+  olay.preventDefault();
+  if (!gecmisUrun) return;
+
+  const miktar = Number(hareketMiktariKutusu.value);
+  if (!Number.isSafeInteger(miktar) || miktar < 1) {
+    alert("Miktar 1 veya daha büyük bir tam sayı olmalı.");
+    return;
+  }
+
+  try {
+    await istekGonder("/products/" + gecmisUrun.id + "/movements", jsonIstegi("POST", {
+      type: hareketTuruKutusu.value,
+      quantity: miktar,
+      note: hareketNotuKutusu.value.trim()
+    }));
+    hareketFormu.reset();
+    await urunleriYukle();
+    await gecmisiYukle();
+  } catch (hata) {
+    alert(hata.message);
+  }
 });
 
 
