@@ -1,6 +1,31 @@
-@StokTakip.Api_HostAddress = http://localhost:5136
+@StokTakip.Api_HostAddress = https://localhost:7231
 
-GET {{StokTakip.Api_HostAddress}}/weatherforecast/
+### Kategorileri listele
+GET {{StokTakip.Api_HostAddress}}/api/categories
 Accept: application/json
 
-###
+### Aktif ürünleri listele
+GET {{StokTakip.Api_HostAddress}}/api/products
+Accept: application/json
+
+### Ürün ara ve kategoriye göre filtrele
+GET {{StokTakip.Api_HostAddress}}/api/products?search=kahve&categoryId=1
+Accept: application/json
+
+### Bir ürünün stok hareketleri
+GET {{StokTakip.Api_HostAddress}}/api/products/1/movements
+Accept: application/json
+
+### Stok girişi
+POST {{StokTakip.Api_HostAddress}}/api/products/1/movements
+Content-Type: application/json
+
+{
+  "type": "Inbound",
+  "quantity": 5,
+  "note": "Deneme girişi"
+}
+
+### Özet bilgiler
+GET {{StokTakip.Api_HostAddress}}/api/dashboard/summary
+Accept: application/json

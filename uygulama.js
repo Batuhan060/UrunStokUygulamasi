@@ -20,7 +20,6 @@ iptalDugmesi.style.display = "none";
 
 let duzenlenenUrun = null;
 
-// 7-8. gün: kategori ekleme, arama ve filtre alanları
 const kategoriFormu = document.getElementById("kategori-formu");
 const yeniKategoriKutusu = document.getElementById("yeni-kategori");
 const aramaKutusu = document.getElementById("arama");
@@ -28,14 +27,12 @@ const kategoriFiltresi = document.getElementById("kategori-filtresi");
 
 let aramaZamanlayicisi = null;
 
-// 9-10. gün: özet kartları
 const ozetUrun = document.getElementById("ozet-urun");
 const ozetAdet = document.getElementById("ozet-adet");
 const ozetKritik = document.getElementById("ozet-kritik");
 const ozetKritikKarti = document.getElementById("ozet-kritik-karti");
 const ozetDeger = document.getElementById("ozet-deger");
 
-// 9-10. gün: hareket geçmişi bölümü
 const gecmisBolumu = document.getElementById("gecmis-bolumu");
 const gecmisBasligi = document.getElementById("gecmis-basligi");
 const gecmisListesi = document.getElementById("gecmis-listesi");
@@ -52,7 +49,6 @@ const tarihBicimi = new Intl.DateTimeFormat("tr-TR", {
   timeZone: "Europe/Istanbul"
 });
 
-// Geçmişi açık olan ürün; null ise bölüm kapalıdır
 let gecmisUrun = null;
 
 async function istekGonder(yol, ayarlar) {
@@ -89,8 +85,6 @@ function jsonIstegi(yontem, veri) {
 }
 
 
-// Kategorileri hem ürün formundaki listeye hem de filtre listesine doldurur.
-// Seçili değerler korunur, böylece yeniden yüklemede seçim kaybolmaz.
 async function kategorileriYukle() {
   const kategoriler = await istekGonder("/categories");
   const formSecimi = kategoriKutusu.value;
@@ -117,8 +111,6 @@ async function kategorileriYukle() {
 }
 
 
-// Arama ve filtre değerlerini adrese ekleyerek ürünleri API'den ister.
-// Örnek: /products?search=kahve&categoryId=1
 async function urunleriYukle() {
   const parametreler = new URLSearchParams();
   const aranan = aramaKutusu.value.trim();
@@ -133,12 +125,10 @@ async function urunleriYukle() {
   const sorgu = parametreler.toString();
   urunler = await istekGonder("/products" + (sorgu ? "?" + sorgu : ""));
   listeyiGoster();
-  // Ürünlerde her değişiklikten sonra özet de güncellenir
   await ozetiYukle();
 }
 
 
-// FR-024 ve FR-025: Özet kartlarını API'den doldurur
 async function ozetiYukle() {
   const ozet = await istekGonder("/dashboard/summary");
 
@@ -147,12 +137,10 @@ async function ozetiYukle() {
   ozetKritik.textContent = ozet.criticalProductCount;
   ozetDeger.textContent = paraBicimi.format(ozet.totalStockValue);
 
-  // Kritik ürün varsa kart kırmızı çerçeveyle vurgulanır
   ozetKritikKarti.classList.toggle("uyari", ozet.criticalProductCount > 0);
 }
 
 
-// FR-020: Stok, kritik seviyeye eşit veya altındaysa ürün kritiktir
 function kritikMi(urun) {
   return urun.quantity <= urun.criticalStockLevel;
 }
@@ -184,7 +172,6 @@ function listeyiGoster() {
     kategoriHucre.textContent = urun.categoryName;
     stokHucre.textContent = urun.quantity;
 
-    // FR-020: Kritik stok uyarısı (satır vurgusu ve "Kritik" etiketi)
     if (kritikMi(urun)) {
       satir.classList.add("kritik");
       const rozet = document.createElement("span");
@@ -302,7 +289,6 @@ form.addEventListener("submit", async function (olay) {
 
   try {
     if (duzenlenenUrun) {
-      // Stok formdan değişmez; listedeki güncel miktar gönderilir
       const guncelUrun = urunler.find(function (u) { return u.id === duzenlenenUrun.id; });
       veri.quantity = guncelUrun ? guncelUrun.quantity : duzenlenenUrun.quantity;
 
@@ -319,7 +305,6 @@ form.addEventListener("submit", async function (olay) {
 });
 
 
-
 async function stokDegistir(urun, miktar) {
   try {
     await istekGonder("/products/" + urun.id + "/movements", jsonIstegi("POST", {
@@ -327,7 +312,6 @@ async function stokDegistir(urun, miktar) {
       quantity: Math.abs(miktar)
     }));
     await urunleriYukle();
-    // Bu ürünün geçmişi açıksa yeni hareket hemen görünsün
     if (gecmisUrun && gecmisUrun.id === urun.id) {
       await gecmisiYukle();
     }
@@ -336,9 +320,6 @@ async function stokDegistir(urun, miktar) {
   }
 }
   
-
-
-
 
 async function urunSil(urun) {
   try {
@@ -356,7 +337,6 @@ async function urunSil(urun) {
 }
 
 
-// FR-014: Yeni kategori ekleme
 kategoriFormu.addEventListener("submit", async function (olay) {
   olay.preventDefault();
 
@@ -370,7 +350,6 @@ kategoriFormu.addEventListener("submit", async function (olay) {
     const yeniKategori = await istekGonder("/categories", jsonIstegi("POST", { name: ad }));
     kategoriFormu.reset();
     await kategorileriYukle();
-    // Yeni kategori ürün formunda hazır seçili gelir
     kategoriKutusu.value = yeniKategori.id;
   } catch (hata) {
     alert(hata.message);
@@ -378,8 +357,6 @@ kategoriFormu.addEventListener("submit", async function (olay) {
 });
 
 
-// FR-017: Yazarken arama. Her harfte değil, yazmayı bıraktıktan
-// 300 ms sonra tek istek gönderilir.
 aramaKutusu.addEventListener("input", function () {
   clearTimeout(aramaZamanlayicisi);
   aramaZamanlayicisi = setTimeout(function () {
@@ -388,13 +365,11 @@ aramaKutusu.addEventListener("input", function () {
 });
 
 
-// FR-018: Kategori seçilince liste hemen yenilenir
 kategoriFiltresi.addEventListener("change", function () {
   urunleriYukle().catch(function (hata) { alert(hata.message); });
 });
 
 
-// FR-022: Seçilen ürünün hareket geçmişini açar
 async function gecmisiAc(urun) {
   gecmisUrun = urun;
   gecmisBasligi.textContent = "Stok hareketleri: " + urun.name + " (" + urun.productCode + ")";
@@ -417,9 +392,6 @@ function gecmisiKapat() {
 }
 
 
-// API tarihleri UTC olarak saklıyor ama MySQL'den gelirken saat dilimi
-// bilgisi düşüyor ("2026-12-06T07:15:00"). Sonuna "Z" eklenmezse tarayıcı
-// bunu yerel saat sanar ve 3 saat yanlış gösterir.
 function utcTarihiOku(metin) {
   const saatDilimiVar = /(Z|[+-]\d{2}:\d{2})$/.test(metin);
   return new Date(saatDilimiVar ? metin : metin + "Z");
@@ -457,7 +429,6 @@ async function gecmisiYukle() {
 gecmisKapatDugmesi.addEventListener("click", gecmisiKapat);
 
 
-// FR-021: Geçmiş bölümünden istenen miktarda giriş/çıkış ve not
 hareketFormu.addEventListener("submit", async function (olay) {
   olay.preventDefault();
   if (!gecmisUrun) return;

@@ -93,7 +93,6 @@ th {
 }
 
 
-/* 7-8. gün: kategori formu, arama ve filtre */
 .satir-formu,
 .arac-cubugu {
   display: flex;
@@ -115,7 +114,6 @@ th {
 }
 
 
-/* 9-10. gün: özet kartları */
 .ozet {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -150,7 +148,6 @@ th {
   color: #ff8a7a;
 }
 
-/* 9-10. gün: kritik stok uyarısı (FR-020) */
 tr.kritik td {
   background: #3a1f1f;
 }
@@ -165,7 +162,6 @@ tr.kritik td {
   font-size: 0.75em;
 }
 
-/* 9-10. gün: hareket geçmişi */
 #gecmis-bolumu {
   margin-top: 28px;
   padding-top: 8px;

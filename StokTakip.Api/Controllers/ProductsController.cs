@@ -17,8 +17,6 @@ public sealed class ProductsController : ControllerBase
         _db = db;
     }
 
-    // FR-017 ve FR-018: İsteğe bağlı arama ve kategori filtresi
-    // Örnek: GET /api/products?search=kahve&categoryId=1
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? search,
@@ -29,7 +27,6 @@ public sealed class ProductsController : ControllerBase
             .AsNoTracking()
             .Where(product => product.IsActive);
 
-        // FR-017: Ürün adına veya koduna göre arama
         if (!string.IsNullOrWhiteSpace(search))
         {
             var aranan = search.Trim();
@@ -38,7 +35,6 @@ public sealed class ProductsController : ControllerBase
                 product.ProductCode.Contains(aranan));
         }
 
-        // FR-018: Kategoriye göre filtreleme
         if (categoryId.HasValue)
         {
             query = query.Where(product => product.CategoryId == categoryId.Value);

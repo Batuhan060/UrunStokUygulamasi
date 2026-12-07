@@ -6,7 +6,6 @@ using StokTakip.Api.Models;
 
 namespace StokTakip.Api.Controllers;
 
-// Adresler: /api/products/5/movements
 [ApiController]
 [Route("api/products/{productId:int}/movements")]
 public sealed class StockMovementsController : ControllerBase
@@ -18,8 +17,6 @@ public sealed class StockMovementsController : ControllerBase
         _db = db;
     }
 
-    // FR-022: Ürünün hareket geçmişi (en yeni en üstte).
-    // Pasif ürünlerin geçmişi de görüntülenebilir (FR-029).
     [HttpGet]
     public async Task<IActionResult> GetAll(
         int productId,
@@ -50,14 +47,12 @@ public sealed class StockMovementsController : ControllerBase
         return Ok(movements);
     }
 
-    // FR-021, FR-023, FR-028: Stok girişi veya çıkışı
     [HttpPost]
     public async Task<IActionResult> Create(
         int productId,
         StockMovementRequest request,
         CancellationToken cancellationToken)
     {
-        // FR-028: Stok güncellemesi ve hareket kaydı tek transaction içinde
         await using var transaction =
             await _db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -71,7 +66,6 @@ public sealed class StockMovementsController : ControllerBase
             return NotFound();
         }
 
-        // FR-023: Mevcut stoktan fazla çıkış yapılamaz
         if (request.Type == StockMovementType.Outbound &&
             request.Quantity > product.Quantity)
         {
