@@ -10,23 +10,22 @@
   <main class="kapsayici">
     <h1>Ürün ve Stok Takibi</h1>
     <p>Ürün ekleyin ve stok miktarını kolayca güncelleyin.</p>
-
-    <section class="ozet" aria-label="Stok özeti">
+        <section class="ozet">
       <div class="ozet-karti">
-        <span class="ozet-etiket">Ürün çeşidi</span>
-        <strong id="ozet-urun">–</strong>
+        <span>Ürün çeşidi</span>
+        <strong id="ozet-urun-sayisi">-</strong>
       </div>
       <div class="ozet-karti">
-        <span class="ozet-etiket">Toplam stok adedi</span>
-        <strong id="ozet-adet">–</strong>
-      </div>
-      <div class="ozet-karti" id="ozet-kritik-karti">
-        <span class="ozet-etiket">Kritik stoktaki ürün</span>
-        <strong id="ozet-kritik">–</strong>
+        <span>Toplam stok</span>
+        <strong id="ozet-toplam-stok">-</strong>
       </div>
       <div class="ozet-karti">
-        <span class="ozet-etiket">Toplam stok değeri</span>
-        <strong id="ozet-deger">–</strong>
+        <span>Kritik ürün</span>
+        <strong id="ozet-kritik-sayisi">-</strong>
+      </div>
+      <div class="ozet-karti">
+        <span>Stok değeri</span>
+        <strong id="ozet-toplam-deger">-</strong>
       </div>
     </section>
 
@@ -53,22 +52,21 @@
       <button type="button" id="iptal-dugmesi">İptal</button>
     </form>
 
-    <h2>Kategoriler</h2>
-    <form id="kategori-formu" class="satir-formu">
-      <label for="yeni-kategori" class="gizli-etiket">Yeni kategori adı</label>
-      <input id="yeni-kategori" type="text" maxlength="100" placeholder="Yeni kategori adı, örnek: İçecek" required>
+     <h2>Kategori ekle</h2>
+    <form id="kategori-formu">
+      <input id="kategori-adi" type="text" maxlength="100" placeholder="Kategori adı" aria-label="Kategori adı" required>
       <button type="submit">Kategori ekle</button>
     </form>
 
-    <h2>Ürünler</h2>
-
-    <div class="arac-cubugu">
-      <label for="arama" class="gizli-etiket">Ürün ara</label>
-      <input id="arama" type="search" placeholder="Ad veya koda göre ara">
-
-      <label for="kategori-filtresi" class="gizli-etiket">Kategoriye göre filtrele</label>
-      <select id="kategori-filtresi"></select>
-    </div>
+     <h2>Ürünler</h2>
+    <form id="arama-formu">
+      <input id="arama-kutusu" type="text" maxlength="100" placeholder="ürün adı veya kodu" aria-label="Ürün ara">
+      <select id="kategori-filtresi" aria-label="Kategoriye göre filtrele">
+        <option value="">Tüm kategoriler</option>
+      </select>
+      <button type="submit">Ara</button>
+      <button type="button" id="temizle-dugmesi">Temizle</button>
+    </form>
 
     <table>
       <thead>
@@ -77,29 +75,8 @@
       <tbody id="urun-listesi"></tbody>
     </table>
     <p id="bos-mesaj">Henüz ürün eklenmedi.</p>
-
     <section id="gecmis-bolumu" hidden>
-      <div class="gecmis-baslik">
-        <h2 id="gecmis-basligi">Stok hareketleri</h2>
-        <button type="button" id="gecmis-kapat" class="islem-dugmesi">Kapat</button>
-      </div>
-
-      <form id="hareket-formu" class="satir-formu">
-        <label for="hareket-turu" class="gizli-etiket">Hareket türü</label>
-        <select id="hareket-turu">
-          <option value="Inbound">Giriş</option>
-          <option value="Outbound">Çıkış</option>
-        </select>
-
-        <label for="hareket-miktari" class="gizli-etiket">Miktar</label>
-        <input id="hareket-miktari" type="number" min="1" step="1" placeholder="Miktar" required>
-
-        <label for="hareket-notu" class="gizli-etiket">Not</label>
-        <input id="hareket-notu" type="text" maxlength="500" placeholder="Not (isteğe bağlı)">
-
-        <button type="submit">Kaydet</button>
-      </form>
-
+      <h2 id="gecmis-basligi">Stok hareketleri</h2>
       <table>
         <thead>
           <tr><th>Tarih</th><th>Tür</th><th>Miktar</th><th>Not</th></tr>
@@ -107,6 +84,7 @@
         <tbody id="gecmis-listesi"></tbody>
       </table>
       <p id="gecmis-bos-mesaj">Bu ürün için henüz hareket yok.</p>
+      <button type="button" id="gecmis-kapat">Kapat</button>
     </section>
   </main>
   <script src="uygulama.js"></script>

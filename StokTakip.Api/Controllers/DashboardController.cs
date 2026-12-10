@@ -19,30 +19,18 @@ public sealed class DashboardController : ControllerBase
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
     {
-        var activeProducts = _db.Products
+        var products = await _db.Products
             .AsNoTracking()
-            .Where(product => product.IsActive);
+            .Where(product => product.IsActive)
+            .Select(product => new { product.Quantity, product.UnitPrice, product.CriticalStockLevel })
+            .ToListAsync(cancellationToken);
 
-        var productCount = await activeProducts
-            .CountAsync(cancellationToken);
+        var summary = new DashboardSummaryDto(
+            products.Count,
+            products.Sum(product => (long)product.Quantity),
+            products.Count(product => product.Quantity <= product.CriticalStockLevel),
+            products.Sum(product => product.Quantity * product.UnitPrice));
 
-        var totalQuantity = await activeProducts
-            .SumAsync(product => (long)product.Quantity, cancellationToken);
-
-        var criticalProductCount = await activeProducts
-            .CountAsync(
-                product => product.Quantity <= product.CriticalStockLevel,
-                cancellationToken);
-
-        var totalStockValue = await activeProducts
-            .SumAsync(
-                product => product.Quantity * product.UnitPrice,
-                cancellationToken);
-
-        return Ok(new DashboardSummaryDto(
-            productCount,
-            totalQuantity,
-            criticalProductCount,
-            totalStockValue));
+        return Ok(summary);
     }
 }

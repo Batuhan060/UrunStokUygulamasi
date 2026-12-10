@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using MySql.Data.MySqlClient;
 using StokTakip.Api.Data;
 using System.Text.Json.Serialization;
-
 var builder = WebApplication.CreateBuilder(args);
 
 var dbPassword = builder.Configuration["Database:Password"]
@@ -18,10 +17,8 @@ var connectionString = new MySqlConnectionStringBuilder
     Password = dbPassword
 }.ConnectionString;
 
-var allowedOrigins = builder.Configuration
-    .GetSection("Cors:AllowedOrigins")
-    .Get<string[]>()
-    ?? new[] { "http://127.0.0.1:3000", "http://localhost:3000" };
+var izinliAdresler = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? new string[0];
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -33,10 +30,10 @@ builder.Services.AddDbContext<InventoryDbContext>(
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins(allowedOrigins)
+        policy.WithOrigins(izinliAdresler)
               .AllowAnyHeader()
               .AllowAnyMethod());
-});
+});                                                                   
 
 var app = builder.Build();
 
@@ -46,6 +43,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
     app.MapOpenApi();
 }
+
 
 app.UseHttpsRedirection();
 

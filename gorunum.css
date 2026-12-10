@@ -9,7 +9,7 @@ body {
 
 
 .kapsayici {
-  max-width: 960px;
+  max-width: 700px;
   margin: 0 auto;
   padding: 24px;
   background: #171717;
@@ -92,28 +92,25 @@ th {
   color: #bbb;
 }
 
-
-.satir-formu,
-.arac-cubugu {
-  display: flex;
-  gap: 8px;
+#arama-formu {
+  grid-template-columns: 1fr 180px auto auto;
   margin: 12px 0 20px;
 }
 
-.satir-formu input,
-.arac-cubugu input {
-  flex: 1;
+#kategori-formu {
+  grid-template-columns: 1fr auto;
 }
 
-.gizli-etiket {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+tr.kritik td {
+  background: #3a1f1f;
 }
 
-
+.kritik-etiket {
+  margin-left: 6px;
+  color: #ff8a7a;
+  font-size: 0.85em;
+  font-weight: bold;
+}
 .ozet {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -122,16 +119,13 @@ th {
 }
 
 .ozet-karti {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   padding: 12px;
-  background: #222;
-  border: 1px solid #383838;
+  border: 1px solid #444;
   border-radius: 6px;
 }
 
-.ozet-etiket {
+.ozet-karti span {
+  display: block;
   color: #aaa;
   font-size: 0.85em;
 }
@@ -139,39 +133,8 @@ th {
 .ozet-karti strong {
   font-size: 1.3em;
 }
-
-.ozet-karti.uyari {
-  border-color: #c0392b;
-}
-
-.ozet-karti.uyari strong {
-  color: #ff8a7a;
-}
-
-tr.kritik td {
-  background: #3a1f1f;
-}
-
-.kritik-rozet {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #c0392b;
-  color: #fff;
-  font-size: 0.75em;
-}
-
 #gecmis-bolumu {
   margin-top: 28px;
-  padding-top: 8px;
-  border-top: 1px solid #383838;
-}
-
-.gecmis-baslik {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .giris {
@@ -180,19 +143,4 @@ tr.kritik td {
 
 .cikis {
   color: #ff8a7a;
-}
-
-#gecmis-bos-mesaj {
-  color: #bbb;
-}
-
-@media (max-width: 600px) {
-  .ozet {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .satir-formu,
-  .arac-cubugu {
-    flex-wrap: wrap;
-  }
 }

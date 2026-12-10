@@ -1,5 +1,11 @@
 const API_ADRESI = "https://localhost:7231/api";
 
+const aramaFormu = document.getElementById("arama-formu");
+const aramaKutusu = document.getElementById("arama-kutusu");
+const kategoriFiltresi = document.getElementById("kategori-filtresi");
+const temizleDugmesi = document.getElementById("temizle-dugmesi");
+const kategoriFormu = document.getElementById("kategori-formu");
+const kategoriAdiKutusu = document.getElementById("kategori-adi");
 const form = document.getElementById("urun-formu");
 const urunKoduKutusu = document.getElementById("urun-kodu");
 const urunAdiKutusu = document.getElementById("urun-adi");
@@ -9,6 +15,17 @@ const birimFiyatKutusu = document.getElementById("birim-fiyat");
 const kritikSeviyeKutusu = document.getElementById("kritik-seviye");
 const urunListesi = document.getElementById("urun-listesi");
 const bosMesaj = document.getElementById("bos-mesaj");
+const ozetUrunSayisi = document.getElementById("ozet-urun-sayisi");
+const ozetToplamStok = document.getElementById("ozet-toplam-stok");
+const ozetKritikSayisi = document.getElementById("ozet-kritik-sayisi");
+const ozetToplamDeger = document.getElementById("ozet-toplam-deger");
+const gecmisBolumu = document.getElementById("gecmis-bolumu");
+const gecmisBasligi = document.getElementById("gecmis-basligi");
+const gecmisListesi = document.getElementById("gecmis-listesi");
+const gecmisBosMesaj = document.getElementById("gecmis-bos-mesaj");
+const gecmisKapatDugmesi = document.getElementById("gecmis-kapat");
+
+let gecmisUrunu = null;
 
 const paraBicimi = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 
@@ -19,38 +36,6 @@ const iptalDugmesi = document.getElementById("iptal-dugmesi");
 iptalDugmesi.style.display = "none";
 
 let duzenlenenUrun = null;
-
-const kategoriFormu = document.getElementById("kategori-formu");
-const yeniKategoriKutusu = document.getElementById("yeni-kategori");
-const aramaKutusu = document.getElementById("arama");
-const kategoriFiltresi = document.getElementById("kategori-filtresi");
-
-let aramaZamanlayicisi = null;
-
-const ozetUrun = document.getElementById("ozet-urun");
-const ozetAdet = document.getElementById("ozet-adet");
-const ozetKritik = document.getElementById("ozet-kritik");
-const ozetKritikKarti = document.getElementById("ozet-kritik-karti");
-const ozetDeger = document.getElementById("ozet-deger");
-
-const gecmisBolumu = document.getElementById("gecmis-bolumu");
-const gecmisBasligi = document.getElementById("gecmis-basligi");
-const gecmisListesi = document.getElementById("gecmis-listesi");
-const gecmisBosMesaj = document.getElementById("gecmis-bos-mesaj");
-const gecmisKapatDugmesi = document.getElementById("gecmis-kapat");
-const hareketFormu = document.getElementById("hareket-formu");
-const hareketTuruKutusu = document.getElementById("hareket-turu");
-const hareketMiktariKutusu = document.getElementById("hareket-miktari");
-const hareketNotuKutusu = document.getElementById("hareket-notu");
-
-const tarihBicimi = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "Europe/Istanbul"
-});
-
-let gecmisUrun = null;
-
 async function istekGonder(yol, ayarlar) {
   const yanit = await fetch(API_ADRESI + yol, ayarlar);
 
@@ -87,76 +72,108 @@ function jsonIstegi(yontem, veri) {
 
 async function kategorileriYukle() {
   const kategoriler = await istekGonder("/categories");
-  const formSecimi = kategoriKutusu.value;
-  const filtreSecimi = kategoriFiltresi.value;
-
+  const seciliKategori = kategoriKutusu.value;
+  const seciliFiltre = kategoriFiltresi.value;
   kategoriKutusu.innerHTML = "";
-  kategoriFiltresi.innerHTML = "";
-
-  const tumSecenek = document.createElement("option");
-  tumSecenek.value = "";
-  tumSecenek.textContent = "Tüm kategoriler";
-  kategoriFiltresi.appendChild(tumSecenek);
+  kategoriFiltresi.innerHTML = '<option value="">Tüm kategoriler</option>';
 
   kategoriler.forEach(function (kategori) {
     const secenek = document.createElement("option");
     secenek.value = kategori.id;
     secenek.textContent = kategori.name;
     kategoriKutusu.appendChild(secenek);
-    kategoriFiltresi.appendChild(secenek.cloneNode(true));
+
+    const filtreSecenegi = document.createElement("option");
+    filtreSecenegi.value = kategori.id;
+    filtreSecenegi.textContent = kategori.name;
+    kategoriFiltresi.appendChild(filtreSecenegi);
   });
 
-  if (formSecimi) kategoriKutusu.value = formSecimi;
-  kategoriFiltresi.value = filtreSecimi;
+  kategoriFiltresi.value = seciliFiltre;
+  if (seciliKategori !== "") {
+    kategoriKutusu.value = seciliKategori;
+  }
+}
+function tarihiGoster(tarihMetni) {
+  if (!tarihMetni.endsWith("Z")) {
+    tarihMetni = tarihMetni + "Z";
+  }
+  return new Date(tarihMetni).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
 }
 
 
+async function gecmisiGoster(urun) {
+  const hareketler = await istekGonder("/products/" + urun.id + "/movements");
+
+  gecmisUrunu = urun;
+  gecmisBasligi.textContent = "Stok hareketleri: " + urun.name;
+  gecmisListesi.innerHTML = "";
+  gecmisBosMesaj.hidden = hareketler.length > 0;
+
+  hareketler.forEach(function (hareket) {
+    const satir = document.createElement("tr");
+    const tarihHucre = document.createElement("td");
+    const turHucre = document.createElement("td");
+    const miktarHucre = document.createElement("td");
+    const notHucre = document.createElement("td");
+
+    tarihHucre.textContent = tarihiGoster(hareket.movementDateUtc);
+
+    if (hareket.type === "Inbound") {
+      turHucre.textContent = "Giriş";
+      miktarHucre.textContent = "+" + hareket.quantity;
+      miktarHucre.className = "giris";
+    } else {
+      turHucre.textContent = "Çıkış";
+      miktarHucre.textContent = "-" + hareket.quantity;
+      miktarHucre.className = "cikis";
+    }
+
+    notHucre.textContent = hareket.note || "";
+
+    satir.append(tarihHucre, turHucre, miktarHucre, notHucre);
+    gecmisListesi.appendChild(satir);
+  });
+
+  gecmisBolumu.hidden = false;
+  gecmisBolumu.scrollIntoView({ behavior: "smooth" });
+}
+
+
+function gecmisiKapat() {
+  gecmisUrunu = null;
+  gecmisBolumu.hidden = true;
+}
+async function ozetiYukle() {
+  const ozet = await istekGonder("/dashboard/summary");
+
+  ozetUrunSayisi.textContent = ozet.productCount;
+  ozetToplamStok.textContent = ozet.totalQuantity;
+  ozetKritikSayisi.textContent = ozet.criticalProductCount;
+  ozetToplamDeger.textContent = paraBicimi.format(ozet.totalStockValue);
+}
 async function urunleriYukle() {
   const parametreler = new URLSearchParams();
   const aranan = aramaKutusu.value.trim();
 
-  if (aranan !== "") {
-    parametreler.set("search", aranan);
-  }
-  if (kategoriFiltresi.value !== "") {
-    parametreler.set("categoryId", kategoriFiltresi.value);
-  }
+  if (aranan !== "") {parametreler.append("search", aranan);}
+  if (kategoriFiltresi.value !== "") {parametreler.append("categoryId", kategoriFiltresi.value);}
 
-  const sorgu = parametreler.toString();
-  urunler = await istekGonder("/products" + (sorgu ? "?" + sorgu : ""));
+  let adres = "/products";
+  if (parametreler.toString() !== "") {adres = adres + "?" + parametreler.toString();}
+
+  urunler = await istekGonder(adres);
   listeyiGoster();
   await ozetiYukle();
-}
-
-
-async function ozetiYukle() {
-  const ozet = await istekGonder("/dashboard/summary");
-
-  ozetUrun.textContent = ozet.productCount;
-  ozetAdet.textContent = ozet.totalQuantity;
-  ozetKritik.textContent = ozet.criticalProductCount;
-  ozetDeger.textContent = paraBicimi.format(ozet.totalStockValue);
-
-  ozetKritikKarti.classList.toggle("uyari", ozet.criticalProductCount > 0);
-}
-
-
-function kritikMi(urun) {
-  return urun.quantity <= urun.criticalStockLevel;
-}
-
-
-function filtreVarMi() {
-  return aramaKutusu.value.trim() !== "" || kategoriFiltresi.value !== "";
 }
 
 
 function listeyiGoster() {
   urunListesi.innerHTML = "";
   bosMesaj.hidden = urunler.length > 0;
-  bosMesaj.textContent = filtreVarMi()
-    ? "Aramaya uygun ürün bulunamadı."
-    : "Henüz ürün eklenmedi.";
+  if (aramaKutusu.value.trim() !== "" || kategoriFiltresi.value !== "") 
+    {bosMesaj.textContent = "Aramaya uygun ürün bulunamadı.";} 
+  else {bosMesaj.textContent = "Henüz ürün eklenmedi.";}
 
   urunler.forEach(function (urun) {
     const satir = document.createElement("tr");
@@ -171,14 +188,13 @@ function listeyiGoster() {
     adHucre.textContent = urun.name;
     kategoriHucre.textContent = urun.categoryName;
     stokHucre.textContent = urun.quantity;
-
-    if (kritikMi(urun)) {
+    if (urun.quantity <= urun.criticalStockLevel) {
       satir.classList.add("kritik");
-      const rozet = document.createElement("span");
-      rozet.className = "kritik-rozet";
-      rozet.textContent = "Kritik";
-      rozet.title = "Kritik seviye: " + urun.criticalStockLevel;
-      stokHucre.appendChild(rozet);
+
+      const kritikEtiketi = document.createElement("span");
+      kritikEtiketi.className = "kritik-etiket";
+      kritikEtiketi.textContent = "Kritik";
+      stokHucre.appendChild(kritikEtiketi);
     }
     fiyatHucre.textContent = paraBicimi.format(urun.unitPrice);
 
@@ -201,7 +217,13 @@ function listeyiGoster() {
     const gecmisDugmesi = document.createElement("button");
     gecmisDugmesi.textContent = "Geçmiş";
     gecmisDugmesi.className = "islem-dugmesi";
-    gecmisDugmesi.onclick = function () { gecmisiAc(urun); };
+    gecmisDugmesi.onclick = async function () {
+      try {
+        await gecmisiGoster(urun);
+      } catch (hata) {
+        alert(hata.message);
+      }
+    };
 
     const silDugmesi = document.createElement("button");
     silDugmesi.textContent = "Sil";
@@ -312,8 +334,8 @@ async function stokDegistir(urun, miktar) {
       quantity: Math.abs(miktar)
     }));
     await urunleriYukle();
-    if (gecmisUrun && gecmisUrun.id === urun.id) {
-      await gecmisiYukle();
+      if (gecmisUrunu && gecmisUrunu.id === urun.id) {
+      await gecmisiGoster(urun);
     }
   } catch (hata) {
     alert(hata.message);
@@ -327,7 +349,7 @@ async function urunSil(urun) {
     if (duzenlenenUrun && duzenlenenUrun.id === urun.id) {
       duzenlemeyiBitir();
     }
-    if (gecmisUrun && gecmisUrun.id === urun.id) {
+    if (gecmisUrunu && gecmisUrunu.id === urun.id) {
       gecmisiKapat();
     }
     await urunleriYukle();
@@ -335,19 +357,18 @@ async function urunSil(urun) {
     alert(hata.message);
   }
 }
-
-
+gecmisKapatDugmesi.addEventListener("click", gecmisiKapat);
 kategoriFormu.addEventListener("submit", async function (olay) {
   olay.preventDefault();
 
-  const ad = yeniKategoriKutusu.value.trim();
-  if (ad === "") {
+  const kategoriAdi = kategoriAdiKutusu.value.trim();
+  if (kategoriAdi === "") {
     alert("Lütfen kategori adı yazın.");
     return;
   }
 
   try {
-    const yeniKategori = await istekGonder("/categories", jsonIstegi("POST", { name: ad }));
+    const yeniKategori = await istekGonder("/categories", jsonIstegi("POST", { name: kategoriAdi }));
     kategoriFormu.reset();
     await kategorileriYukle();
     kategoriKutusu.value = yeniKategori.id;
@@ -356,111 +377,25 @@ kategoriFormu.addEventListener("submit", async function (olay) {
   }
 });
 
-
-aramaKutusu.addEventListener("input", function () {
-  clearTimeout(aramaZamanlayicisi);
-  aramaZamanlayicisi = setTimeout(function () {
-    urunleriYukle().catch(function (hata) { alert(hata.message); });
-  }, 300);
-});
-
-
-kategoriFiltresi.addEventListener("change", function () {
-  urunleriYukle().catch(function (hata) { alert(hata.message); });
-});
-
-
-async function gecmisiAc(urun) {
-  gecmisUrun = urun;
-  gecmisBasligi.textContent = "Stok hareketleri: " + urun.name + " (" + urun.productCode + ")";
-  hareketFormu.reset();
-  gecmisBolumu.hidden = false;
-
-  try {
-    await gecmisiYukle();
-    gecmisBolumu.scrollIntoView({ behavior: "smooth" });
-  } catch (hata) {
-    alert(hata.message);
-  }
-}
-
-
-function gecmisiKapat() {
-  gecmisUrun = null;
-  gecmisBolumu.hidden = true;
-  gecmisListesi.innerHTML = "";
-}
-
-
-function utcTarihiOku(metin) {
-  const saatDilimiVar = /(Z|[+-]\d{2}:\d{2})$/.test(metin);
-  return new Date(saatDilimiVar ? metin : metin + "Z");
-}
-
-
-async function gecmisiYukle() {
-  const hareketler = await istekGonder("/products/" + gecmisUrun.id + "/movements");
-
-  gecmisListesi.innerHTML = "";
-  gecmisBosMesaj.hidden = hareketler.length > 0;
-
-  hareketler.forEach(function (hareket) {
-    const satir = document.createElement("tr");
-    const tarihHucre = document.createElement("td");
-    const turHucre = document.createElement("td");
-    const miktarHucre = document.createElement("td");
-    const notHucre = document.createElement("td");
-
-    const giris = hareket.type === "Inbound";
-
-    tarihHucre.textContent = tarihBicimi.format(utcTarihiOku(hareket.movementDateUtc));
-    turHucre.textContent = giris ? "Giriş" : "Çıkış";
-    turHucre.className = giris ? "giris" : "cikis";
-    miktarHucre.textContent = (giris ? "+" : "−") + hareket.quantity;
-    miktarHucre.className = giris ? "giris" : "cikis";
-    notHucre.textContent = hareket.note || "";
-
-    satir.append(tarihHucre, turHucre, miktarHucre, notHucre);
-    gecmisListesi.appendChild(satir);
-  });
-}
-
-
-gecmisKapatDugmesi.addEventListener("click", gecmisiKapat);
-
-
-hareketFormu.addEventListener("submit", async function (olay) {
+aramaFormu.addEventListener("submit", async function (olay) {
   olay.preventDefault();
-  if (!gecmisUrun) return;
-
-  const miktar = Number(hareketMiktariKutusu.value);
-  if (!Number.isSafeInteger(miktar) || miktar < 1) {
-    alert("Miktar 1 veya daha büyük bir tam sayı olmalı.");
-    return;
-  }
-
   try {
-    await istekGonder("/products/" + gecmisUrun.id + "/movements", jsonIstegi("POST", {
-      type: hareketTuruKutusu.value,
-      quantity: miktar,
-      note: hareketNotuKutusu.value.trim()
-    }));
-    hareketFormu.reset();
     await urunleriYukle();
-    await gecmisiYukle();
   } catch (hata) {
     alert(hata.message);
   }
 });
 
 
-async function baslat() {
-  try {
-    await kategorileriYukle();
-    await urunleriYukle();
-  } catch (hata) {
-    alert("API'ye ulaşılamadı. API'nin çalıştığından emin olun.\n" + hata.message);
-  }
+temizleDugmesi.addEventListener("click", async function () 
+{aramaFormu.reset();
+  try {await urunleriYukle();} catch (hata) 
+  {alert(hata.message);}
+});
+async function baslat() 
+{
+  try {await kategorileriYukle();await urunleriYukle();} 
+  catch (hata) {alert("API'ye ulaşılamadı. API'nin çalıştığından emin olun.\n" + hata.message);}
 }
 
 

@@ -1,109 +1,97 @@
 # Güvenlik Taraması
 
-**Tarih:** 7 Aralık 2026
-**Kapsam:** Depodaki tüm kaynak kod, ayar dosyaları, `.gitignore` ve Git'e eklenen dosyaların listesi.
-**Amaç:** Projenin başlatılması ve GitHub'da herkese açık yayınlanması öncesinde gizli bilgi sızıntısı ve temel güvenlik açıklarını tespit etmek.
+Proje GitHub'da herkese açık yayınlanmadan önce gizli bilgi sızıntısı ve temel güvenlik açıkları için kontrol edildi.
 
-## Sonuç özeti
+Tarama tarihi: 11 Aralık 2026
 
-| Alan | Durum |
+## Özet
+
+| Konu | Durum |
 |---|---|
-| Koda gömülü parola, API anahtarı veya bağlantı dizesi | ✅ Yok |
-| Gizli dosyaların Git dışında tutulması | ✅ Uygun |
-| Swagger / OpenAPI erişimi | ✅ Yalnızca geliştirme ortamında |
-| CORS | ✅ Yalnızca izin verilen adresler |
-| SQL injection | ✅ Risk yok (EF Core parametreli sorgular) |
-| XSS (arayüz) | ✅ Risk yok (`textContent` kullanımı) |
-| Girdi doğrulama | ✅ API ve veritabanı seviyesinde |
-| Kimlik doğrulama / yetkilendirme | ⚠️ Yok (bilinçli kapsam dışı, aşağıya bakın) |
+| Kodda parola veya anahtar | ✅ Yok |
+| Gizli dosyaların Git dışında tutulması | ✅ Var |
+| SQL injection | ✅ Korunuyor |
+| XSS | ✅ Korunuyor |
+| Girdi kontrolü | ✅ Var |
+| CORS | ✅ Sadece izinli adresler |
+| Swagger | ✅ Sadece geliştirme ortamında |
+| Kimlik doğrulama | ⚠️ Yok |
 
 ## 1. Gizli bilgiler
 
-**Tarama:** Kaynak kodda ve Git'e eklenen tüm dosyalarda `password`, `pwd`, `secret`, `apikey`, `token` ve bağlantı dizesi kalıpları arandı.
+Bütün kaynak kodda ve ayar dosyalarında `password`, `secret`, `apikey`, `token` gibi kelimeleri aradım. Hiçbir dosyada gerçek bir parola ya da anahtar yok.
 
-**Bulgu:** Hiçbir dosyada gerçek bir parola veya anahtar yok.
+Veritabanı parolası .NET User Secrets ile saklanıyor:
 
-**Mevcut çözüm:** Veritabanı parolası **.NET User Secrets** ile saklanır:
+    dotnet user-secrets set "Database:Password" "<parola>"
 
-```powershell
-dotnet user-secrets set "Database:Password" "<parola>"
-```
+User Secrets parolayı proje klasörünün dışında, Windows kullanıcı profilinde tutuyor. Bu yüzden yanlışlıkla GitHub'a gitmesi mümkün değil. Parola tanımlı değilse uygulama "Database:Password ayarı bulunamadı." hatasıyla açılmıyor, boş parolayla çalışmaya çalışmıyor.
 
-User Secrets, parolayı proje klasörünün **dışında**, Windows kullanıcı profilinde (`%APPDATA%\Microsoft\UserSecrets\`) tutar. Bu yüzden yanlışlıkla Git'e eklenmesi mümkün değildir. `.csproj` içindeki `UserSecretsId` bir parola değil, yalnızca bu klasörün adıdır.
+Sunucu adresi, port, veritabanı adı ve kullanıcı adı gizli bilgi olmadığı için `appsettings.json` içinde duruyor. Başka bir bilgisayarda bu değerler kodu değiştirmeden düzenlenebiliyor.
 
-> **Not:** Başlangıçta gizli bilgilerin `.env` dosyasına taşınması planlanmıştı. .NET projelerinde geliştirme ortamı için önerilen yöntem User Secrets olduğundan bu yöntem kullanıldı. Amaç aynıdır: gizli bilgi kodda ve depoda bulunmaz. Yine de `.gitignore`, ileride eklenebilecek `.env` dosyalarını da dışarıda tutar.
+## 2. Git'e giden dosyalar
 
-Parola tanımlı değilse uygulama açık bir hata mesajıyla durur (`Database:Password ayarı bulunamadı.`); boş parolayla çalışmaz.
-
-## 2. Git'e eklenen dosyalar
-
-`.gitignore` şu dosyaları depo dışında tutar:
+`.gitignore` şu dosyaları dışarıda tutuyor:
 
 | Kalıp | Neden |
 |---|---|
-| `**/bin/`, `**/obj/` | Derleme çıktısı; bilgisayara özel yollar içerir |
+| `**/bin/`, `**/obj/` | Derleme çıktıları |
 | `.vs/`, `*.user`, `*.suo` | Kişisel editör ayarları |
 | `.env`, `.env.*` | Gizli ortam değişkenleri |
 | `appsettings.*.local.json` | Bilgisayara özel ayarlar |
-| `*.log` | Günlük dosyaları; hassas veri içerebilir |
+| `*.log` | Hassas bilgi içerebilecek log dosyaları |
 
-Depodaki dosya listesi kontrol edildi; yalnızca kaynak kod, migration, dokümanlar ve gizli bilgi içermeyen ayar dosyaları bulunuyor.
-
-## 3. Yapılan düzeltmeler
-
-| # | Bulgu | Risk | Düzeltme |
-|---|---|---|---|
-| 1 | OpenAPI belgesi (`MapOpenApi`) geliştirme ortamı dışında da açıktı | Düşük — API yapısının dışarıya gösterilmesi | Yalnızca `Development` ortamında açılacak şekilde düzeltildi |
-| 2 | Veritabanı sunucusu, portu, adı ve kullanıcı adı `Program.cs` içine sabit yazılmıştı | Düşük — gizli değil, ama başka ortamda değiştirmek için kod düzenlemek gerekiyordu | `appsettings.json` içindeki `Database` bölümüne taşındı; parola hâlâ User Secrets'ta |
-| 3 | CORS izinli adresleri koda sabit yazılmıştı | Düşük | `appsettings.json` içindeki `Cors:AllowedOrigins` listesine taşındı |
-| 4 | `.gitignore` günlük dosyalarını kapsamıyordu | Düşük | `*.log` eklendi |
-| 5 | Kullanılmayan şablon kodu (`WeatherForecast`) | Çok düşük — gereksiz uç nokta | Silindi |
-
-## 4. Uygulama güvenliği
+## 3. Uygulama güvenliği
 
 ### SQL injection
 
-Tüm veritabanı erişimi **Entity Framework Core** üzerinden LINQ sorgularıyla yapılır. Kullanıcıdan gelen değerler (arama metni dahil) SQL'e **parametre** olarak gönderilir, metin olarak eklenmez. Ham SQL kullanılmaz.
+Veritabanına bütün erişim Entity Framework Core ile LINQ sorguları üzerinden yapılıyor. Arama kutusuna yazılan metin dahil kullanıcıdan gelen değerler SQL'e parametre olarak gidiyor, sorgunun içine yazı olarak eklenmiyor. Projede elle yazılmış SQL yok.
 
 ### XSS (Cross-Site Scripting)
 
-Arayüz, API'den gelen verileri (ürün adı, not vb.) sayfaya `textContent` ile yazar; `innerHTML` ile kullanıcı verisi eklenmez. Bu yüzden ürün adına HTML veya `<script>` yazılsa bile düz metin olarak gösterilir.
+Arayüz, API'den gelen verileri (ürün adı, kategori adı, hareket notu) sayfaya `textContent` ile yazıyor. Kullanıcı verisi hiçbir yerde `innerHTML` ile eklenmiyor. Bu yüzden ürün adına HTML ya da `<script>` yazılsa bile düz yazı olarak görünüyor (test T-32).
 
-### Girdi doğrulama
+### Girdi kontrolü
 
-Doğrulama iki katmanda yapılır:
+Kontroller iki katmanda yapılıyor:
 
-1. **API:** DTO'lardaki `[Required]`, `[StringLength]`, `[Range]`, `[EnumDataType]` kuralları; geçersiz istek `400` ile reddedilir.
-2. **Veritabanı:** Benzersiz index'ler ve `CHECK` kısıtları (negatif stok, negatif fiyat, sıfır hareket miktarı reddedilir).
+1. **API:** DTO'lardaki `[Required]`, `[StringLength]`, `[Range]`, `[EnumDataType]` kuralları. Arama metni en fazla 100 karakter. Kurallara uymayan istek `400` ile reddediliyor.
+2. **Veritabanı:** Benzersiz index'ler ve `CHECK` kısıtları. Stok, fiyat ve kritik seviye eksi olamıyor, hareket miktarı 0 olamıyor.
 
-Stoktan fazla çıkış hem API'de kontrol edilir hem de veritabanındaki `Quantity >= 0` kısıtıyla engellenir. Stok güncellemesi ve hareket kaydı tek transaction içinde yapılır.
+Arayüzdeki `maxlength` ve `required` sadece kullanıcıya kolaylık sağlıyor. Asıl kontrol sunucuda, çünkü tarayıcıdaki kontroller atlanabilir.
+
+### Tutarlılık
+
+Stok güncellemesi ve hareket kaydı aynı transaction içinde yapılıyor. Stoktan fazla çıkış istendiğinde ne stok değişiyor ne de hareket kaydediliyor (test T-19, T-22).
 
 ### CORS
 
-API, tarayıcı isteklerini yalnızca `Cors:AllowedOrigins` listesindeki adreslerden kabul eder (varsayılan: `http://127.0.0.1:3000`, `http://localhost:3000`). Herhangi bir sitenin (`*`) API'ye istek atmasına izin verilmez.
+API, tarayıcıdan gelen istekleri sadece `appsettings.json` içindeki `Cors:AllowedOrigins` listesindeki adreslerden kabul ediyor. Liste bulunamazsa hiçbir adrese izin verilmiyor. Bu ayarın gerçekten dosyadan okunduğunu test ettim (test T-34).
+
+### Swagger
+
+Swagger ve OpenAPI belgesi sadece geliştirme ortamında açılıyor.
 
 ### HTTPS
 
-`UseHttpsRedirection` etkindir; HTTP istekleri HTTPS'e yönlendirilir. Geliştirmede ASP.NET Core'un yerel geliştirme sertifikası kullanılır.
+`UseHttpsRedirection` açık, HTTP istekleri HTTPS'e yönlendiriliyor.
+
+## 4. Tarama sırasında yapılan düzeltmeler
+
+| Bulgu | Düzeltme |
+|---|---|
+| Veritabanı bağlantı bilgileri ve CORS adresleri `Program.cs` içine sabit yazılmıştı | `appsettings.json` dosyasına taşındı, parola User Secrets'ta kaldı |
+| `.gitignore` log dosyalarını kapsamıyordu | `*.log` eklendi |
+| Kullanılmayan şablon kodu (`WeatherForecast`) vardı | Silindi |
 
 ## 5. Bilinen sınırlamalar
 
-Bu proje **yerel geliştirme ve öğrenme** amaçlı bir MVP'dir. İnternete açık bir sunucuda yayınlanmadan önce şunlar ele alınmalıdır:
+Bu proje yerel kullanım için yapılmış bir MVP. İnternete açılmadan önce şunların yapılması gerekir:
 
-| Konu | Açıklama | Öneri |
+| Konu | Risk | Ne yapılmalı |
 |---|---|---|
-| Kimlik doğrulama yok | API'ye erişebilen herkes ürün ekleyip silebilir | ASP.NET Core Identity veya JWT ile giriş ve rol tabanlı yetkilendirme |
-| `AllowedHosts: "*"` | Tüm host adlarına yanıt verir | Yayın ortamında gerçek alan adıyla sınırlandırılmalı |
-| İstek sınırlama yok | Çok sayıda istekle API yorulabilir | `AddRateLimiter` ile hız sınırı |
-| Veritabanı kullanıcısının yetkisi | Geliştirmede `stok_takip` üzerinde tam yetki | Yayın ortamında yalnızca gereken yetkiler (`SELECT`, `INSERT`, `UPDATE`) |
-| Yayın ortamı için parola | User Secrets yalnızca geliştirme içindir | Ortam değişkeni (`Database__Password`) veya bir gizli bilgi kasası (ör. Azure Key Vault) |
-
-## 6. Tekrar tarama
-
-GitHub'a göndermeden önce Git geçmişinin tamamında parola araması:
-
-```powershell
-git rev-list --all | ForEach-Object { git grep -i -n -e "password=" -e "pwd=" $_ }
-```
-
-Çıktı boşsa geçmişte gizli bilgi yoktur.
+| Kimlik doğrulama yok | API'ye erişen herkes ürün ekleyip silebilir | Kullanıcı girişi ve yetkilendirme (örn. ASP.NET Core Identity veya JWT) |
+| `AllowedHosts: "*"` | Her alan adına cevap verir | Gerçek alan adıyla sınırlanmalı |
+| İstek sınırı yok | Çok sayıda istekle API yorulabilir | Rate limiting eklenmeli |
+| Veritabanı kullanıcısının yetkisi geniş | `stok_takip` üzerinde tam yetki var | Sadece gereken yetkiler verilmeli |
+| User Secrets sadece geliştirme için | Sunucuda çalışmaz | Ortam değişkeni ya da bir gizli bilgi kasası kullanılmalı |

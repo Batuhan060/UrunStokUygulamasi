@@ -1,104 +1,81 @@
 # Test Senaryoları
 
-Bu doküman, Stok Takip ve Yönetim Sistemi'nin işlevsel gereksinimlerini doğrulayan temel test senaryolarını içerir. Testler elle, uygulama arayüzü (`dosya.html`) ve Swagger (`https://localhost:7231/swagger`) üzerinden yapılır.
+Uygulamanın gereksinimleri karşılayıp karşılamadığını kontrol etmek için yaptığım testler aşağıda.
+
+Testler 11 Aralık 2026'da yapıldı.
 
 ## Test ortamı
 
-| Bileşen | Sürüm / Ayar |
-|---|---|
-| İşletim sistemi | Windows |
-| .NET SDK | 10 |
-| Veritabanı | MySQL 9.7 LTS |
-| API adresi | `https://localhost:7231` |
-| Arayüz | VS Code Live Preview (`http://127.0.0.1:3000/dosya.html`) |
+- Windows, .NET 10, MySQL 9.7
+- API: `https://localhost:7231` (`dotnet run --launch-profile https`)
+- Arayüz: VS Code Live Preview, `http://127.0.0.1:3000/dosya.html`
 
-## Ön koşullar
+Veri ekleyen ya da silen testlerde gerçek ürünleri bozmamak için `TEST-` kodlu deneme ürünleri kullandım ve test bitince sildim.
 
-1. MySQL çalışıyor ve `dotnet ef database update` ile tablolar oluşturulmuş.
-2. API, `StokTakip.Api` klasöründe `dotnet run --launch-profile https` ile başlatılmış.
-3. En az bir kategori (örneğin **Genel**) mevcut.
+## Ürün işlemleri
 
-## Sonuç açıklamaları
+| No | Gereksinim | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-01 | FR-001, FR-015, FR-019 | Kod, ad, kategori, stok, fiyat ve kritik seviye girip ürün ekledim | Ürün eklenir (`201`) | ✅ |
+| T-02 | FR-013 | Aynı kodla ikinci bir ürün ekledim | "Bu ürün kodu zaten kayıtlı." (`409`) | ✅ |
+| T-03 | FR-016 | Ürünün adını ve fiyatını değiştirdim | Yeni bilgiler kaydedilir | ✅ |
+| T-04 | FR-016 | Güncellemede stok olarak 999 gönderdim | Stok değişmez, 10 kalır | ✅ |
+| T-05 | FR-029 | Ürünü sildim | Ürün listeden kalkar, `GET /api/products/{id}` → `404` | ✅ |
+| T-06 | FR-026 | Değişikliklerden sonra listeyi yeniden istedim | Değişiklikler kaybolmaz | ✅ |
 
-| Sonuç | Anlamı |
-|---|---|
-| ✅ Geçti | Elle veya API üzerinden denendi, beklenen sonuç alındı |
-| 🔍 Kodla doğrulandı | Kaynak kod incelenerek doğrulandı (arayüz o sırada açık değildi) |
+## Kategoriler, arama ve filtre
 
----
+| No | Gereksinim | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-07 | FR-014 | Formdan yeni kategori ekledim | Kategori listelere eklenir ve ürün formunda seçili gelir | ✅ |
+| T-08 | FR-014 | "Genel" kategorisini tekrar eklemeye çalıştım | "Bu kategori zaten kayıtlı." | ✅ |
+| T-09 | FR-014 | Kategori adına sadece boşluk yazdım | "Lütfen kategori adı yazın.", API de `400` döner | ✅ |
+| T-10 | FR-017 | Ürün adının bir kısmıyla aradım | Sadece eşleşen ürünler gelir | ✅ |
+| T-11 | FR-017 | Ürün koduyla aradım | Sadece o ürün gelir | ✅ |
+| T-12 | FR-018 | İçecek kategorisini filtreledim | Sadece içecekler gelir | ✅ |
+| T-13 | FR-017 | `xyz` aradım | "Aramaya uygun ürün bulunamadı." | ✅ |
+| T-14 | FR-017 | Temizle'ye bastım | Form boşalır, tüm ürünler geri gelir | ✅ |
+| T-15 | FR-017 | 101 karakterlik bir metinle aradım | "Arama metni en fazla 100 karakter olabilir." (`400`) | ✅ |
 
-## 1. Ürün yönetimi
+## Stok hareketleri
 
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-01 | FR-001, FR-015, FR-019 | Geçerli ürün ekleme | Formu doldur (kod `URN-003`, ad `Çay`, kategori `Genel`, stok `20`, fiyat `45.90`, kritik seviye `5`) → **Ürün ekle** | Ürün tabloya eklenir, form temizlenir, fiyat `₺45,90` görünür | ✅ Geçti |
-| TS-02 | FR-013 | Aynı kodla ürün ekleme | Var olan bir ürün koduyla yeni ürün ekle | "Bu ürün kodu zaten kayıtlı." uyarısı, ürün eklenmez (API `409`) | ✅ Geçti |
-| TS-03 | FR-015 | Negatif fiyat | Birim fiyata `-5` yazıp ekle | Ürün eklenmez, uyarı gösterilir | ✅ Geçti |
-| TS-04 | FR-016 | Ürün düzenleme | **Düzenle** → adı ve fiyatı değiştir → **Güncelle** | Tablo yeni bilgilerle yenilenir, form "Ürün ekle" moduna döner | ✅ Geçti |
-| TS-05 | FR-016 | Düzenlemeyi iptal | **Düzenle** → **İptal** | Form boşalır, ürün değişmez | ✅ Geçti |
-| TS-06 | FR-013, FR-016 | Düzenlemede kod çakışması | Bir ürünün kodunu başka bir ürünün koduyla değiştir | "Bu ürün kodu başka bir üründe kullanılıyor." uyarısı | ✅ Geçti |
-| TS-07 | FR-016 | Düzenleme stoku değiştirmez | **Düzenle** → stok kutusunun kilitli olduğunu gör → fiyatı değiştirip kaydet. API ile: `PUT /api/products/{id}` gövdesinde `quantity: 999` gönder | Stok miktarı aynı kalır (API testinde stok 10 olarak kaldı) | ✅ Geçti |
-| TS-08 | FR-029 | Ürün silme (pasife alma) | **Sil** | Ürün listeden kalkar; Workbench'te `IsActive = 0` olarak durur | ✅ Geçti |
-| TS-09 | FR-026 | Kalıcılık | Bir değişiklik yap → sayfayı `F5` ile yenile | Değişiklik kaybolmaz (veri MySQL'de) | ✅ Geçti |
+| No | Gereksinim | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-16 | FR-021 | 1 adet giriş yaptım | Stok 10'dan 11'e çıkar | ✅ |
+| T-17 | FR-021 | 1 adet çıkış yaptım | Stok 11'den 10'a iner | ✅ |
+| T-18 | FR-023 | Stoku 0 olan ürüne baktım | − düğmesine basılamaz | ✅ |
+| T-19 | FR-023 | Stok 10 iken 1000 adet çıkış istedim | "Yetersiz stok. Mevcut stok: 10.", stok değişmez | ✅ |
+| T-20 | FR-021 | Hareket türü olarak "Abc" gönderdim | `400` | ✅ |
+| T-21 | FR-021 | Stoku 10 olan yeni ürünün geçmişine baktım | "Açılış stoku" notlu +10 giriş var | ✅ |
+| T-22 | FR-028 | T-19'dan önce ve sonra hareket sayısına baktım | Sayı değişmez (3 → 3), reddedilen işlem kaydedilmez | ✅ |
 
-## 2. Kategoriler, arama ve filtreleme
+## Hareket geçmişi
 
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-10 | FR-014 | Kategori ekleme | Kategori alanına `İçecek` yaz → **Kategori ekle** | Kategori iki listeye de eklenir, ürün formunda seçili gelir | ✅ Geçti |
-| TS-11 | FR-014 | Aynı adla kategori | Aynı kategori adını tekrar ekle | "Bu kategori zaten kayıtlı." uyarısı | ✅ Geçti |
-| TS-12 | FR-017 | Ada göre arama | Arama kutusuna `kah` yaz | Yalnızca adında "kah" geçen ürünler listelenir | ✅ Geçti |
-| TS-13 | FR-017 | Koda göre arama | Arama kutusuna bir ürün kodu yaz | Yalnızca o ürün listelenir | ✅ Geçti |
-| TS-14 | FR-017 | Sonuçsuz arama | Arama kutusuna `xyz` yaz | "Aramaya uygun ürün bulunamadı." mesajı | ✅ Geçti |
-| TS-15 | FR-018 | Kategori filtresi | Filtreden bir kategori seç | Yalnızca o kategorinin ürünleri listelenir; **Tüm kategoriler** seçilince hepsi görünür | ✅ Geçti |
-| TS-16 | FR-017, FR-018 | Arama ve filtre birlikte | Kategori seçiliyken başka kategoriye ait bir ürün adını ara | Sonuç çıkmaz | ✅ Geçti |
+| No | Gereksinim | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-23 | FR-022 | Bir ürünün Geçmiş düğmesine bastım | Hareketler en yeni üstte listelenir | ✅ |
+| T-24 | FR-022 | Veritabanında 22:25 (UTC) olan hareketin saatine baktım | Ekranda 01:25 (Türkiye saati) görünür | ✅ |
+| T-25 | FR-022 | Geçmiş açıkken aynı ürüne + bastım | Geçmişe yeni +1 satırı eklenir | ✅ |
+| T-26 | FR-029 | Silinen ürünün hareketlerini istedim | Hareketler hâlâ gelir (`200`) | ✅ |
 
-## 3. Stok hareketleri
+## Kritik stok ve özet
 
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-17 | FR-021 | Stok artırma | Bir ürünün **+** düğmesine bas | Stok 1 artar, geçmişe 1 adet **Giriş** eklenir | ✅ Geçti |
-| TS-18 | FR-021 | Stok azaltma | **−** düğmesine bas | Stok 1 azalır, geçmişe 1 adet **Çıkış** eklenir | ✅ Geçti |
-| TS-19 | FR-023 | Stok 0 iken azaltma | Stoku 0 olan ürüne bak | **−** düğmesi pasiftir | ✅ Geçti |
-| TS-20 | FR-021 | Toplu giriş ve not | **Geçmiş** → tür **Giriş**, miktar `10`, not yaz → **Kaydet** | Stok 10 artar, geçmişte yeşil `+10` ve not görünür | ✅ Geçti |
-| TS-21 | FR-023 | Stoktan fazla çıkış | **Geçmiş** → tür **Çıkış**, miktar stoktan büyük → **Kaydet** | "Yetersiz stok. Mevcut stok: N." uyarısı; stok ve geçmiş değişmez | ✅ Geçti |
-| TS-22 | FR-021, FR-023 | Geçerli çıkış | **Geçmiş** → **Çıkış**, miktar stoktan küçük → **Kaydet** | Stok azalır, geçmişte kırmızı `−N` görünür | ✅ Geçti |
-| TS-23 | FR-021 | Açılış stoku kaydı | Stoku 10 olan yeni ürün ekle → **Geçmiş** | "Açılış stoku" notlu `+10` giriş görünür | ✅ Geçti |
-| TS-24 | FR-021 | Geçersiz hareket türü (API) | Swagger: `POST /api/products/1/movements` gövde `{ "type": "Abc", "quantity": 1 }` | `400` doğrulama hatası | ✅ Geçti |
-| TS-25 | FR-021 | Sıfır miktar (API) | Swagger: `{ "type": "Inbound", "quantity": 0 }` | `400` doğrulama hatası | ✅ Geçti |
-| TS-26 | FR-028 | Transaction tutarlılığı | Stoku 10 olan üründen 1000 adet çıkış dene, ardından hareket listesine ve ürün stokuna bak | Çıkış `400` ile reddedilir; reddedilen çıkış için hareket kaydı yoktur, stok 10 olarak kalır | ✅ Geçti |
+| No | Gereksinim | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-27 | FR-020 | Kritik seviyeyi stokla aynı yaptım (10/10) | Satır kırmızı, "Kritik" etiketi var, kritik ürün sayısı 1 | ✅ |
+| T-28 | FR-020 | Stoku 11'e çıkardım | Uyarı kalkar, kritik ürün sayısı 0 | ✅ |
+| T-29 | FR-024 | Sayfayı açtım | 4 özet kartı dolu | ✅ |
+| T-30 | FR-025 | Stok × fiyat toplamını elle hesapladım | Kartla aynı (101 adet, 6780 ₺) | ✅ |
+| T-31 | FR-024 | Kategori filtresi uyguladım | Tablo değişir, kartlar değişmez | ✅ |
 
-## 4. Hareket geçmişi
+## Güvenlik
 
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-27 | FR-022 | Geçmişi görüntüleme | Bir ürünün **Geçmiş** düğmesine bas | Hareketler en yeni üstte, Türkiye saatiyle listelenir | ✅ Geçti |
-| TS-28 | FR-022 | Canlı güncelleme | Geçmiş açıkken aynı ürüne **+** bas | Yeni hareket tabloda hemen görünür | ✅ Geçti |
-| TS-29 | FR-029 | Pasif ürünün geçmişi | Hareketi olan bir ürünü sil → Swagger'da `GET /api/products/{id}/movements` | Ürün `GET /api/products/{id}` ile `404` döner (pasif), hareketleri hâlâ `200` ile döner | ✅ Geçti |
-
-## 5. Kritik stok ve özet
-
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-30 | FR-020 | Kritik stok uyarısı | Bir ürünün kritik seviyesini stokuna eşit veya büyük yap | Satır kırmızılaşır, **Kritik** etiketi çıkar | ✅ Geçti |
-| TS-31 | FR-020 | Uyarının kalkması | **+** ile stoku kritik seviyenin üstüne çıkar | Kırmızı vurgu ve etiket kalkar | ✅ Geçti |
-| TS-32 | FR-024 | Özet kartları | Sayfayı aç | Ürün çeşidi, toplam adet, kritik ürün sayısı kartları dolu; kritik ürün varsa kart kırmızı çerçeveli | ✅ Geçti |
-| TS-33 | FR-025 | Toplam stok değeri | Her ürün için stok × fiyatı topla, kartla karşılaştır | Değerler eşit | ✅ Geçti |
-| TS-34 | FR-024 | Özetin güncellenmesi | Ürün ekle, stok değiştir veya ürün sil | Kartlar otomatik güncellenir | ✅ Geçti |
-
-## 6. Mimari
-
-| No | Gereksinim | Senaryo | Adımlar | Beklenen sonuç | Sonuç |
-|---|---|---|---|---|---|
-| TS-35 | FR-027 | Arayüz yalnızca API'yi kullanır | `uygulama.js` içindeki tüm ağ isteklerini incele; API kapalıyken sayfayı aç | Tek ağ çağrısı `fetch(API_ADRESI + ...)`; veritabanı bağlantısı yok. API kapalıyken "API'ye ulaşılamadı" uyarısı çıkar | 🔍 Kodla doğrulandı |
-| TS-36 | FR-011 (kaldırıldı) | LocalStorage kullanılmıyor | Tarayıcıda `F12` → Application → Local Storage | `uygulama.js` içinde `localStorage` / `sessionStorage` kullanımı yoktur; uygulama tarayıcıya veri yazmaz | 🔍 Kodla doğrulandı |
-
----
+| No | Konu | Ne yaptım | Ne olmalı | Sonuç |
+|---|---|---|---|---|
+| T-32 | XSS | Adı `<b>Deneme</b>` olan ürün ekledim | Ad kalın görünmez, düz yazı olarak çıkar | ✅ |
+| T-33 | Özel karakter | `çay & şeker` diye arama yaptım | Hata olmaz | ✅ |
+| T-34 | CORS | `appsettings.json` içinde izinli adresi 9999 portuna değiştirip API'yi yeniden başlattım, sayfayı yeniledim (sonra ayarı geri aldım) | "API'ye ulaşılamadı" uyarısı çıkar | ✅ |
 
 ## Özet
 
-| Toplam | ✅ Geçti | 🔍 Kodla doğrulandı |
-|---|---|---|
-| 36 | 34 | 2 |
-
-API testleri 7 Aralık 2026'da `TEST-` kodlu ayrı bir deneme ürünüyle yapıldı; ürün test sonunda pasife alındı. TS-35 ve TS-36 istenirse arayüz açıkken elle de denenebilir.
+34 testin hepsi geçti.

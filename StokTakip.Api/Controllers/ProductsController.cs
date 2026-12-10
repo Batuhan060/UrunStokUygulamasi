@@ -18,26 +18,26 @@ public sealed class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(
-        [FromQuery] string? search,
-        [FromQuery] int? categoryId,
-        CancellationToken cancellationToken)
+     public async Task<IActionResult> GetAll(string? search, int? categoryId, CancellationToken cancellationToken)
     {
-        var query = _db.Products
+        if (search != null && search.Length > 100)
+        {
+            return BadRequest(new { message = "Arama metni en fazla 100 karakter olabilir." });
+        }
+
+        IQueryable<Product> query = _db.Products
             .AsNoTracking()
             .Where(product => product.IsActive);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var aranan = search.Trim();
-            query = query.Where(product =>
-                product.Name.Contains(aranan) ||
-                product.ProductCode.Contains(aranan));
+            string text = search.Trim();
+            query = query.Where(product => product.Name.Contains(text) || product.ProductCode.Contains(text));
         }
 
-        if (categoryId.HasValue)
+        if (categoryId != null)
         {
-            query = query.Where(product => product.CategoryId == categoryId.Value);
+            query = query.Where(product => product.CategoryId == categoryId);
         }
 
         var products = await query

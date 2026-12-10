@@ -1,127 +1,92 @@
 # Veritabanı Şeması
 
-Uygulama verilerini **MySQL** veritabanında (`stok_takip`) saklar. Tablolar **Entity Framework Core** migration'ı (`InitialCreate`) ile oluşturulur. Karakter seti `utf8mb4` olduğu için Türkçe karakterler sorunsuz saklanır.
+Uygulama verilerini MySQL üzerinde `stok_takip` adlı veritabanında tutar. Tablolar elle oluşturulmaz; Entity Framework Core migration'ı (`InitialCreate`) ile `dotnet ef database update` komutu çalıştırılınca oluşur.
 
-## İlişki diyagramı
+## Tablolar arası ilişkiler
 
 ```mermaid
 erDiagram
     categories ||--o{ products : "içerir"
     products ||--o{ stock_movements : "hareketleri"
-
-    categories {
-        int Id PK
-        varchar Name UK
-        tinyint IsActive
-    }
-
-    products {
-        int Id PK
-        varchar ProductCode UK
-        varchar Name
-        int CategoryId FK
-        int Quantity
-        decimal UnitPrice
-        int CriticalStockLevel
-        tinyint IsActive
-    }
-
-    stock_movements {
-        int Id PK
-        int ProductId FK
-        varchar Type
-        int Quantity
-        datetime MovementDateUtc
-        varchar Note
-    }
 ```
 
-- Bir **kategori** birden çok **ürün** içerebilir; her ürün tek bir kategoriye aittir.
-- Bir **ürünün** birden çok **stok hareketi** olabilir; her hareket tek bir ürüne aittir.
+Bir kategoride birden fazla ürün olabilir ama her ürün yalnızca bir kategoriye aittir. Aynı şekilde bir ürünün birden fazla stok hareketi olabilir, her hareket ise yalnızca bir ürüne aittir.
 
-## Tablolar
-
-### `categories` — Kategoriler
+## categories
 
 | Alan | Tür | Boş olabilir mi | Açıklama |
 |---|---|---|---|
-| `Id` | `int` | Hayır | Birincil anahtar, otomatik artar |
-| `Name` | `varchar(100)` | Hayır | Kategori adı, **benzersiz** |
-| `IsActive` | `tinyint(1)` | Hayır | Aktif mi? Varsayılan: `1` |
+| Id | int | Hayır | Birincil anahtar, otomatik artar |
+| Name | varchar(100) | Hayır | Kategori adı, en fazla 100 karakter, benzersiz |
+| IsActive | tinyint(1) | Hayır | Kategori aktif mi, varsayılan değeri 1 (true) |
 
-### `products` — Ürünler
-
-| Alan | Tür | Boş olabilir mi | Açıklama |
-|---|---|---|---|
-| `Id` | `int` | Hayır | Birincil anahtar, otomatik artar |
-| `ProductCode` | `varchar(50)` | Hayır | Ürün kodu, **benzersiz** (FR-013) |
-| `Name` | `varchar(150)` | Hayır | Ürün adı |
-| `CategoryId` | `int` | Hayır | `categories.Id` alanına yabancı anahtar (FR-014) |
-| `Quantity` | `int` | Hayır | Mevcut stok miktarı, `0` veya daha büyük |
-| `UnitPrice` | `decimal(18,2)` | Hayır | Birim fiyat, `0` veya daha büyük (FR-015) |
-| `CriticalStockLevel` | `int` | Hayır | Kritik stok seviyesi, `0` veya daha büyük (FR-019) |
-| `IsActive` | `tinyint(1)` | Hayır | Aktif mi? Silinen ürün `0` olur (FR-029). Varsayılan: `1` |
-
-### `stock_movements` — Stok hareketleri
+## products
 
 | Alan | Tür | Boş olabilir mi | Açıklama |
 |---|---|---|---|
-| `Id` | `int` | Hayır | Birincil anahtar, otomatik artar |
-| `ProductId` | `int` | Hayır | `products.Id` alanına yabancı anahtar |
-| `Type` | `varchar(10)` | Hayır | `Inbound` (giriş) veya `Outbound` (çıkış) |
-| `Quantity` | `int` | Hayır | Hareket miktarı, her zaman `1` veya daha büyük |
-| `MovementDateUtc` | `datetime(6)` | Hayır | Hareket zamanı (UTC) |
-| `Note` | `varchar(500)` | Evet | İsteğe bağlı açıklama |
+| Id | int | Hayır | Birincil anahtar, otomatik artar |
+| ProductCode | varchar(50) | Hayır | Ürün kodu (örn. URN-001), benzersiz |
+| Name | varchar(150) | Hayır | Ürün adı |
+| CategoryId | int | Hayır | Ürünün kategorisi, `categories.Id` alanına bağlı |
+| Quantity | int | Hayır | Mevcut stok miktarı, eksi olamaz |
+| UnitPrice | decimal(18,2) | Hayır | Birim fiyat (₺), eksi olamaz |
+| CriticalStockLevel | int | Hayır | Bu sayıya eşit veya altına inince uyarı gösterilir |
+| IsActive | tinyint(1) | Hayır | Ürün aktif mi, silinen ürün 0 olur, varsayılan 1 |
 
-## Kurallar ve kısıtlar
+## stock_movements
 
-### Benzersizlik (unique index)
-
-| Index | Tablo | Alan | Amaç |
+| Alan | Tür | Boş olabilir mi | Açıklama |
 |---|---|---|---|
-| `IX_categories_Name` | `categories` | `Name` | Aynı adla iki kategori olamaz |
-| `IX_products_ProductCode` | `products` | `ProductCode` | Aynı kodla iki ürün olamaz (FR-013) |
+| Id | int | Hayır | Birincil anahtar, otomatik artar |
+| ProductId | int | Hayır | Hareketin ait olduğu ürün, `products.Id` alanına bağlı |
+| Type | varchar(10) | Hayır | `Inbound` (giriş) veya `Outbound` (çıkış) |
+| Quantity | int | Hayır | Hareket miktarı, her zaman 1 veya daha büyük |
+| MovementDateUtc | datetime(6) | Hayır | Hareketin yapıldığı zaman (UTC) |
+| Note | varchar(500) | Evet | İsteğe bağlı açıklama |
 
-### Kontrol kısıtları (check constraint)
+## Kurallar
 
-Uygulama kodunda bir hata olsa bile veritabanı geçersiz veriyi reddeder.
+### Benzersiz alanlar
 
-| Kısıt | Kural |
-|---|---|
-| `CK_products_quantity_nonnegative` | `Quantity >= 0` — stok eksiye düşemez (FR-023) |
-| `CK_products_price_nonnegative` | `UnitPrice >= 0` |
-| `CK_products_critical_level_nonnegative` | `CriticalStockLevel >= 0` |
-| `CK_stock_movements_quantity_positive` | `Quantity > 0` — hareket miktarı pozitiftir |
+- `categories.Name` (`IX_categories_Name`): Aynı adla iki kategori eklenemez.
+- `products.ProductCode` (`IX_products_ProductCode`): Aynı kodla iki ürün eklenemez (FR-013).
 
-### Yabancı anahtarlar (foreign key)
+API de bu durumları kontrol edip `409 Conflict` döner, ama asıl garantiyi veritabanı verir.
 
-| Yabancı anahtar | Bağlantı | Silme davranışı |
-|---|---|---|
-| `FK_products_categories_CategoryId` | `products.CategoryId` → `categories.Id` | `RESTRICT` |
-| `FK_stock_movements_products_ProductId` | `stock_movements.ProductId` → `products.Id` | `RESTRICT` |
+### Kontrol kısıtları
 
-`RESTRICT`: Kendisine bağlı kaydı olan bir satır silinemez. Örneğin hareketi olan bir ürün veritabanından silinemez. Bu yüzden uygulama ürünleri silmek yerine **pasife alır** (`IsActive = 0`) ve hareket geçmişi korunur (FR-029).
+- `CK_products_quantity_nonnegative`: Ürün stoku 0'ın altına düşemez (FR-023).
+- `CK_products_price_nonnegative`: Birim fiyat eksi olamaz.
+- `CK_products_critical_level_nonnegative`: Kritik stok seviyesi eksi olamaz.
+- `CK_stock_movements_quantity_positive`: Hareket miktarı 0 veya eksi olamaz.
 
-### Performans index'leri
+Bu kurallar kodda bir hata olsa bile veritabanının yanlış veri kaydetmesini engeller.
 
-| Index | Alanlar | Amaç |
-|---|---|---|
-| `IX_products_CategoryId` | `CategoryId` | Kategoriye göre filtrelemeyi hızlandırır (FR-018) |
-| `IX_stock_movements_ProductId_MovementDateUtc` | `ProductId`, `MovementDateUtc` | Bir ürünün hareket geçmişini tarihe göre hızlı getirir (FR-022) |
+### Yabancı anahtarlar
+
+- `products.CategoryId` → `categories.Id`
+- `stock_movements.ProductId` → `products.Id`
+
+İkisinde de silme davranışı `Restrict`. Yani başka bir tablodan kendisine bağlı kayıt olan bir satır silinemez. Örneğin hareketi olan bir ürünü veritabanından silmeye çalışırsak MySQL hata verir. Bu yüzden ürünleri silmek yerine `IsActive = 0` yaparak pasife alıyoruz. Böylece ürün listelerde görünmüyor ama geçmiş hareketleri kaybolmuyor (FR-029).
+
+### Index'ler
+
+- `IX_products_CategoryId`: Kategoriye göre filtrelemeyi hızlandırır.
+- `IX_stock_movements_ProductId_MovementDateUtc`: Bir ürünün hareketlerini tarihe göre sıralı getirmeyi hızlandırır.
 
 ## Tasarım kararları
 
-- **Stok miktarı ve hareketler birlikte tutulur.** `products.Quantity` anlık stoku hızlı göstermek için saklanır; her değişiklik `stock_movements` tablosuna da yazılır. İkisi aynı transaction içinde güncellenir (FR-028), bu yüzden her zaman tutarlıdır.
-- **Hareket miktarı her zaman pozitiftir.** Yönü `Type` alanı belirler; "eksi 5 adet giriş" gibi anlamsız kayıtlar oluşamaz.
-- **Zaman UTC olarak saklanır.** Arayüz, gösterirken Türkiye saatine (`Europe/Istanbul`) çevirir.
-- **Para için `decimal(18,2)`** kullanılır. `float` veya `double` yuvarlama hatası yapabileceği için para hesaplarında tercih edilmez.
+**Para için neden `decimal(18,2)`?**
+`double` ve `float` sayıları ikilik sistemde yaklaşık olarak tutar, bu yüzden `0.1 + 0.2` gibi işlemlerde küçük hatalar çıkar. Parada kuruş hatası kabul edilemeyeceği için tam olarak saklayan `decimal` kullandık. `(18,2)` toplam 18 basamak, bunun 2'si virgülden sonra demek.
 
-## Şemanın oluşturulması
+**Ürün neden silinmiyor?**
+Silinen bir ürünün stok hareketleri de anlamsız kalırdı ve yabancı anahtar kuralı (`Restrict`) zaten buna izin vermiyor. Pasife almak hem geçmişi koruyor hem de ürünü kullanıcının listesinden kaldırıyor.
 
-Şema elle değil, migration ile oluşturulur. `StokTakip.Api` klasöründe:
+**Zaman neden UTC?**
+Sunucu ile kullanıcı farklı saat dilimlerinde olabilir. Veritabanında tek bir standart saat tutmak karışıklığı önler. MySQL'den okunurken saat dilimi bilgisi kaybolduğu için arayüz tarihin sonuna `Z` ekleyip Türkiye saatine (`Europe/Istanbul`) çevirerek gösteriyor.
 
-```powershell
-dotnet ef database update
-```
+**Hareket miktarı neden hep pozitif?**
+"Eksi 5 adet giriş" gibi kafa karıştırıcı kayıtlar olmasın diye. Yönü `Type` alanı belirliyor: `Inbound` stoğu artırır, `Outbound` azaltır.
 
-Kurulumun tamamı için ana dizindeki [README](../README.md) dosyasına bakın.
+**Stok miktarı neden hem `products` hem `stock_movements` içinde?**
+Her seferinde tüm hareketleri toplayarak stok hesaplamak yavaş olurdu, bu yüzden güncel stok `products.Quantity` içinde de tutuluyor. İkisinin birbirini tutması için stok değişikliği ve hareket kaydı aynı transaction içinde yapılıyor (FR-028). Biri başarısız olursa ikisi de geri alınıyor.
